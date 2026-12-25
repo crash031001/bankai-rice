@@ -1,0 +1,136 @@
+# 卍解 Bankai Rice
+
+**English** · [Español](README.es.md)
+
+A Japanese, sword-release themed rice for **Hyprland + Noctalia**, with a one-click switch:
+turn it on for the whole look, turn it off and your desktop goes back to how it was.
+
+![Minimal liberation animation](docs/img/liberation-minimal.gif)
+
+## What you get
+
+- **Liberation animation** when you unlock or log in: ink, 卍解, a single brush slash, sakura
+  petals, and the screen splits open onto your desktop. Two styles:
+
+  | `estilo = minimo` (default) | `estilo = clasico` |
+  |---|---|
+  | ![minimal](docs/img/liberation-minimal.png) | ![classic](docs/img/liberation-classic.png) |
+
+- **Color theme** with a graphical editor (windows, bar, terminal, Dolphin, folders).
+- **Hanging tanzaku clock** on the desktop; click it for the calendar. Petals in the wind.
+- **Lock screen** with vertical clock, date and seal, plus three generated wallpapers:
+
+  | luna | enso | sakura |
+  |---|---|---|
+  | ![luna](docs/img/wallpaper-luna.png) | ![enso](docs/img/wallpaper-enso.png) | ![sakura](docs/img/wallpaper-sakura.png) |
+
+- **Bankai band** in the middle of the bar (four designs).
+
+  ![bar designs](docs/img/bar-designs.png)
+
+- Kanji workspace numbers, *shōji* window gaps, soft animations, window aura, Kitty sword-trail
+  cursor, a fastfetch with original artwork, a *fūrin* notification chime and an optional boot splash.
+
+## Requirements
+
+It is built for one specific stack. **It will not work on KDE, GNOME or waybar setups.**
+
+| Required | Notes |
+|---|---|
+| Hyprland **with a Lua config** (`~/.config/hypr/hyprland.lua`) | hyprlang configs are not supported |
+| [Noctalia](https://noctalia.dev) **v5** | running |
+| Quickshell (`qs`) | 0.3 or newer |
+| Python 3 with Pillow and NumPy | |
+| librsvg, ffmpeg, PipeWire, libnotify, fontconfig | |
+
+```bash
+sudo pacman -S --needed hyprland noctalia quickshell python python-pillow python-numpy \
+  librsvg ffmpeg pipewire libnotify fontconfig
+```
+
+Optional, each one unlocks a feature: `kitty` (cursor trail), `fish` + `fastfetch` (fetch art),
+`dolphin` (file manager colors), `python-gobject gtk4` (color editor), `kora-icon-theme` from the
+AUR (tinted folders).
+
+**Tested on:** CachyOS, Hyprland 0.57.2, Noctalia 5.8.0, Quickshell 0.3.2. Other versions may work
+but have not been tried. Reports are welcome.
+
+## Install
+
+```bash
+git clone https://github.com/crash031001/bankai-rice.git
+cd bankai-rice
+./install.sh --check   # only checks requirements
+./install.sh           # no sudo; does not switch anything on
+```
+
+Then open **Bankai Rice** from your app menu (or run
+`python3 ~/.local/share/bankai-rice/tema.py`). Run it again to turn the theme off.
+Log out and back in once so the new fonts are picked up.
+
+**Update:** turn the theme off, `git pull`, run `./install.sh` again. Your settings are kept.
+
+## Customize
+
+The interface and setting names are in Spanish. Everything lives in `~/.config/bankai-rice/`.
+
+| File | What it changes |
+|---|---|
+| `efectos.txt` | effects on/off, sound, speed, animation style, clock monitor |
+| `colores.txt` | every color (or use **Bankai Rice Colors** in the app menu) |
+| `bankai-nombre.txt` | the name of *your* Bankai (classic style) |
+| `fondo-bloqueo.txt` | `luna`, `enso`, `sakura`, `seleccionado` or a path to your image |
+| `bankai.txt` | bar design, 1 to 4 |
+
+| `efectos.txt` key | Values |
+|---|---|
+| `estilo` | `minimo`, `clasico` |
+| `velocidad` | `lenta`, `normal`, `rapida` |
+| `sonido` | `templo`, `taiko`, `acero`, `no` (the variants apply to the classic style) |
+| `animacion`, `estela`, `viento`, `kanji`, `aura`, `transicion` | `si`, `no` |
+| `monitor` | e.g. `DP-1`; empty = laptop panel |
+
+```bash
+cd ~/.local/share/bankai-rice
+python3 liberar.py          # preview the animation
+python3 tema.py fondo enso  # change the lock wallpaper
+python3 tema.py bankai 2    # change the bar design
+```
+
+## What it touches
+
+On activation it records your current values in `~/.local/state/bankai-rice/` and restores them
+when you switch it off. It changes Noctalia settings (through `noctalia msg`), adds one guarded
+line to `hyprland.lua` and to `kitty.conf` (copies are kept in `~/.local/state/bankai-rice/copias`),
+and changes the GTK/KDE icon theme and font.
+
+App colors follow the palette only for the **Noctalia templates you have enabled**
+(Settings → Theming): enable Hyprland, GTK, Qt, KDE and Kitty for the full effect.
+
+## Uninstall
+
+```bash
+~/.local/share/bankai-rice/uninstall.sh          # keeps your settings
+~/.local/share/bankai-rice/uninstall.sh --purge  # removes them too
+```
+
+Noctalia may keep a few disabled widget entries in its `settings.toml`; they are harmless.
+
+## Boot splash (optional, read first)
+
+**Bankai Rice Boot Splash** replaces the Plymouth theme and **rebuilds your initramfs** with
+`sudo`. It asks before doing anything. If boot ever fails, edit the boot entry and remove `splash`.
+It is not undone by `uninstall.sh`: run it again to revert it *before* uninstalling.
+
+## Known issues
+
+- The animation stays preloaded while the theme is on and uses about 300 MB of RAM.
+- While the animation is on, Noctalia's own lock transition is disabled (it delayed the unlock).
+- At login you may glimpse the desktop for a moment before the animation.
+- If Quickshell warns it was built against another Qt version, rebuild it: it may crash otherwise.
+- Workspaces 1–10 are renamed to kanji; custom workspace names in that range are replaced.
+
+## License
+
+[MIT](LICENSE): free to use, modify and share. Fonts keep their own license, see
+[THIRD_PARTY.md](THIRD_PARTY.md). Fan project, not affiliated with *Bleach* or its owners.

@@ -1,0 +1,34 @@
+Window.SetBackgroundTopColor(0.12, 0.12, 0.16);
+Window.SetBackgroundBottomColor(0.12, 0.12, 0.16);
+for (i = 0; i < 48; i++) cuadro[i] = Image("enso-" + i + ".png");
+sprite = Sprite(cuadro[0]);
+sprite.SetX(Window.GetX() + (Window.GetWidth() - cuadro[0].GetWidth()) / 2);
+sprite.SetY(Window.GetY() + (Window.GetHeight() - cuadro[0].GetHeight()) / 2);
+paso = 0;
+fun refrescar() {
+  n = Math.Int(paso / 2) % 72;
+  if (n > 47) n = 47;
+  sprite.SetImage(cuadro[n]);
+  paso++;
+}
+Plymouth.SetRefreshFunction(refrescar);
+
+# texto y contraseña, por si el sistema los pide
+aviso = Sprite();
+fun escribir(texto) {
+  img = Image.Text(texto, 0.86, 0.84, 0.73);
+  aviso.SetImage(img);
+  aviso.SetX(Window.GetX() + (Window.GetWidth() - img.GetWidth()) / 2);
+  aviso.SetY(Window.GetY() + Window.GetHeight() * 0.8);
+}
+fun clave(prompt, bullets) {
+  s = prompt + " ";
+  for (i = 0; i < bullets; i++) s = s + "*";
+  escribir(s);
+}
+fun normal() { aviso.SetImage(Image()); }
+fun pregunta(prompt, entrada) { escribir(prompt + " " + entrada); }
+Plymouth.SetDisplayPasswordFunction(clave);
+Plymouth.SetDisplayQuestionFunction(pregunta);
+Plymouth.SetDisplayNormalFunction(normal);
+Plymouth.SetMessageFunction(escribir);

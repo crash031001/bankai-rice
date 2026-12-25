@@ -1,0 +1,572 @@
+#!/usr/bin/env python3
+"""Bankai Rice: interruptor del tema.  Uso: tema.py [alternar|activar|desactivar|aplicar|fondo X|bankai N|inicializar]
+
+Al activar guarda una foto de lo que va a tocar en ~/.local/state/bankai-rice/antes.json
+y al desactivar lo devuelve tal cual. Solo restaura esas claves: lo demás que cambies
+mientras el tema está puesto se conserva.
+"""
+import hashlib, json, math, os, re, shutil, struct, subprocess, sys, wave
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import dolphin, efectos, ff, figura, fondo, trazo
+from rutas import APP, CONF, STATE
+
+H = Path.home()
+AQUI = Path(__file__).resolve().parent
+COLORES_TXT = CONF / "colores.txt"
+ESTADO = STATE / "antes.json"
+PALETA = H / ".config/noctalia/palettes/BankaiRice.json"
+HYPR = H / ".config/hypr"
+JAPON_LUA = HYPR / "bankai-rice.lua"
+FASTFETCH = H / ".config/fastfetch/config.jsonc"
+QT6CT = H / ".config/qt6ct/qt6ct.conf"  # lo usa el proceso que dibuja las miniaturas
+GTK_INIS = [H / ".config/gtk-3.0/settings.ini", H / ".config/gtk-4.0/settings.ini"]
+FUENTES = H / ".local/share/fonts/bankai-rice"
+SONIDOS = H / ".local/share/sounds/bankai-rice"
+KANJI = "一二三四五六七八九十"
+ICONOS = dolphin.NOMBRE_ICONOS
+RELOJ = APP / "reloj/shell.qml"
+FUENTE = "Zen Kaku Gothic New"
+
+
+def run(*a):
+    if not shutil.which(a[0]):
+        return ""   # programa opcional que no está instalado
+    r = subprocess.run(a, capture_output=True, text=True)
+    if r.returncode or r.stdout.startswith("error"):
+        print("aviso:", " ".join(a), r.stdout, r.stderr, file=sys.stderr)
+    return r.stdout.strip()
+
+
+def avisar(texto):
+    if shutil.which("notify-send"):
+        subprocess.run(["notify-send", "-a", "Bankai Rice", "Bankai Rice", texto])
+
+
+# ---------- ajustes de Noctalia (siempre con sus propias órdenes) ----------
+def get(ruta):
+    r = subprocess.run(["noctalia", "msg", "config-get", ruta], capture_output=True, text=True)
+    out = r.stdout.strip()
+    return None if r.returncode or out.startswith("error") or not out else out
+
+def cset(ruta, valor):
+    """valor: texto TOML, o un dato de Python que se convierte."""
+    run("noctalia", "msg", "config-set", ruta, valor if isinstance(valor, str) else json.dumps(valor, ensure_ascii=False))
+
+def orden_bloqueo():
+    return re.findall(r"'([^']*)'|\"([^\"]*)\"", get("lockscreen_widgets.widget_order") or "")
+
+
+# ---------- colores ----------
+# (grupo, clave, nombre, valor de fábrica). "auto" = se calcula a partir de otros.
+COLORES = [
+    ("Acentos", "acento", "Acento principal", "#e8919d"),
+    ("Acentos", "sobre_acento", "Texto encima del acento", "auto"),
+    ("Acentos", "secundario", "Secundario", "#f2cdd0"),
+    ("Acentos", "terciario", "Terciario", "#7e9cd8"),
+    ("Acentos", "resalte", "Resalte al pasar el ratón", "auto"),
+    ("Acentos", "error", "Avisos y errores", "#c34043"),
+    ("Fondos y texto", "fondo", "Fondo de barras, paneles y apps", "#201a1f"),
+    ("Fondos y texto", "panel", "Tarjetas y cápsulas", "#2d242b"),
+    ("Fondos y texto", "texto", "Texto principal", "#f0e1e4"),
+    ("Fondos y texto", "texto_suave", "Texto secundario", "#d9bfc4"),
+    ("Fondos y texto", "borde", "Líneas y bordes", "#5e4a55"),
+    ("Ventanas", "ventana_activa", "Borde de la ventana activa", "auto"),
+    ("Ventanas", "ventana_inactiva", "Borde de las demás ventanas", "auto"),
+    ("Dolphin (ciérralo y ábrelo para ver los cambios)", "dol_fondo", "Fondo de los archivos", "auto"),
+    ("Dolphin (ciérralo y ábrelo para ver los cambios)", "dol_lateral", "Barra lateral", "auto"),
+    ("Dolphin (ciérralo y ábrelo para ver los cambios)", "dol_barra", "Barra de herramientas", "auto"),
+    ("Dolphin (ciérralo y ábrelo para ver los cambios)", "dol_texto", "Texto", "auto"),
+    ("Dolphin (ciérralo y ábrelo para ver los cambios)", "dol_seleccion", "Selección y resalte", "auto"),
+    ("Dolphin (ciérralo y ábrelo para ver los cambios)", "dol_carpetas", "Carpetas", "auto"),
+    ("Terminal", "term_fondo", "Fondo de la terminal", "auto"),
+    ("Terminal", "term_texto", "Texto de la terminal", "auto"),
+    ("Terminal", "term_cursor", "Cursor", "auto"),
+    ("Terminal", "term_seleccion", "Selección", "#2d4f67"),
+]
+for _n, _nombre, _a, _b in (("negro", "Negro", "#090618", "#727169"), ("rojo", "Rojo", "#c34043", "#e82424"),
+                            ("verde", "Verde", "#76946a", "#98bb6c"), ("amarillo", "Amarillo", "auto", "auto"),
+                            ("azul", "Azul", "#7e9cd8", "#7fb4ca"), ("magenta", "Magenta", "#957fb8", "#938aa9"),
+                            ("cian", "Cian", "#6a9589", "#7aa89f"), ("blanco", "Blanco", "#c8c093", "#dcd7ba")):
+    COLORES.append(("Terminal: 16 colores", f"ansi_{_n}", _nombre, _a))
+    COLORES.append(("Terminal: 16 colores", f"ansi_{_n}_claro", f"{_nombre} brillante", _b))
+FABRICA = {c: v for _, c, _, v in COLORES}
+HEX = re.compile(r"#?([0-9a-fA-F]{6})")
+
+def mezcla(a, b, t):
+    x, y = (bytes.fromhex(c[1:]) for c in (a, b))
+    return "#" + "".join(f"{round(i + (j - i) * t):02x}" for i, j in zip(x, y))
+
+def leer_colores(archivo=COLORES_TXT):
+    elegidos = dict(FABRICA)
+    if archivo.exists():
+        for l in archivo.read_text().splitlines():
+            m = re.match(r"\s*(\w+)\s*=\s*(auto|#?[0-9a-fA-F]{6})\b", l)
+            if m and m.group(1) in FABRICA:
+                v = m.group(2).lower()
+                elegidos[m.group(1)] = v if v == "auto" else "#" + v.lstrip("#")
+    return elegidos
+
+def escribir_colores(col, archivo=COLORES_TXT):
+    lineas = ["; Colores de Bankai Rice. Formato: nombre = #rrggbb  (o \"auto\").",
+              "; Tras editar a mano: abre \"Colores del tema\" y pulsa \"Aplicar\"."]
+    grupo = None
+    for g, c, nombre, _ in COLORES:
+        if g != grupo:
+            grupo = g
+            lineas += ["", f"; --- {g} ---"]
+        lineas.append(f"{c:<18} = {col[c]:<8} ; {nombre}")
+    archivo.write_text("\n".join(lineas) + "\n")
+
+def resolver(col):
+    """Sustituye cada "auto" por su color real."""
+    c = dict(col)
+    def auto(clave, valor):
+        if c[clave] == "auto":
+            c[clave] = valor
+    r, g, b = bytes.fromhex(c["acento"][1:])
+    auto("sobre_acento", c["fondo"] if 0.299 * r + 0.587 * g + 0.114 * b > 110 else "#f2eedc")
+    auto("resalte", mezcla(c["acento"], "#ffffff", .2))
+    auto("ventana_activa", c["acento"])
+    auto("ventana_inactiva", c["fondo"])
+    for clave, origen in (("dol_fondo", "fondo"), ("dol_lateral", "fondo"), ("dol_barra", "fondo"),
+                          ("dol_texto", "texto"), ("dol_seleccion", "acento"), ("dol_carpetas", "acento")):
+        auto(clave, c[origen])
+    auto("term_fondo", c["fondo"])
+    auto("term_texto", c["texto"])
+    auto("term_cursor", c["acento"])
+    auto("ansi_amarillo", c["acento"])
+    auto("ansi_amarillo_claro", mezcla(c["acento"], "#ffffff", .25))
+    return c
+
+def escribir_paleta(c):
+    nombres = dict(zip(("black", "red", "green", "yellow", "blue", "magenta", "cyan", "white"),
+                       ("negro", "rojo", "verde", "amarillo", "azul", "magenta", "cian", "blanco")))
+    dark = dict(primary=c["acento"], on_primary=c["sobre_acento"], secondary=c["secundario"], on_secondary=c["fondo"],
+                tertiary=c["terciario"], on_tertiary=c["fondo"], error=c["error"], on_error="#f2eedc",
+                surface=c["fondo"], on_surface=c["texto"], surface_container=c["panel"],
+                on_surface_variant=c["texto_suave"], outline_variant=c["borde"],
+                hover=c["resalte"], on_hover=c["sobre_acento"],
+                terminal=dict(background=c["term_fondo"], foreground=c["term_texto"], cursor=c["term_cursor"],
+                              cursor_text=c["term_fondo"], selection_bg=c["term_seleccion"], selection_fg=c["term_texto"],
+                              normal={en: c[f"ansi_{es}"] for en, es in nombres.items()},
+                              bright={en: c[f"ansi_{es}_claro"] for en, es in nombres.items()}))
+    PALETA.parent.mkdir(parents=True, exist_ok=True)
+    PALETA.write_text(json.dumps({"version": 2, "dark": dark}, indent=2))
+
+def aura_lua(c):
+    return ('-- aura de presión espiritual en la ventana activa (quieta: no gasta al redibujar)\n'
+            'hl.config({ decoration = { shadow = { enabled = true, range = 24, render_power = 3, '
+            f'color = "rgba({c["ventana_activa"][1:]}70)", color_inactive = "rgba(00000055)" }} }} }})\n')
+
+def preparar_liberacion(c, bloqueo_info):
+    """Colores, figura y fondo que usa la animación que espera cargada."""
+    d = AQUI / "liberacion"
+    papel = mezcla(c["texto"], "#ffffff", .3)
+    for parte in ("cola", "cuerpo", "pelo"):
+        (d / f"figura-{parte}.svg").write_text(figura.svg(c["acento"], papel, parte=parte))
+    trazo.crear(d, c["acento"], papel)
+    (d / "config.json").write_text(json.dumps({
+        "acento": c["acento"], "tinta": mezcla(c["fondo"], "#000000", .35), "papel": papel, "base": c["fondo"], **bloqueo_info}, ensure_ascii=False))
+
+def lua_japon(c):
+    return LUA + ('-- la liberación del Bankai aparece sin fundido y espera cargada\n'
+                  'hl.layer_rule({ name = "bankai", match = { namespace = "^bankai$" }, no_anim = true })\n'
+                  f'hl.on("hyprland.start", function() hl.exec_cmd("python3 {AQUI / "liberar.py"} entrar") end)\n'
+                  f'hl.on("hyprland.start", function() hl.exec_cmd("qs -n -d -p {RELOJ}") end)\n') + ('-- bordes de ventana\nhl.config({ general = { col = { '
+                  f'active_border = "rgb({c["ventana_activa"][1:]})", inactive_border = "rgb({c["ventana_inactiva"][1:]})"'
+                  ' } } })\n') + (aura_lua(c) if efectos.opciones()["aura"] else "")
+
+def aplicar_paleta():
+    c = resolver(leer_colores())
+    antes = json.loads(ESTADO.read_text())
+    if "dolphin" not in antes:  # anotar el esquema que tenía Dolphin antes de cambiarlo
+        antes["dolphin"] = dolphin.esquema_actual()
+        ESTADO.write_text(json.dumps(antes, ensure_ascii=False, indent=2))
+    if "qt6ct_iconos" not in antes and dolphin.base_iconos():
+        antes["qt6ct_iconos"] = ini_linea(QT6CT, "icon_theme")
+        ESTADO.write_text(json.dumps(antes, ensure_ascii=False, indent=2))
+    if dolphin.base_iconos():
+        ini_poner(QT6CT, "icon_theme", ICONOS)
+    dolphin.aplicar(c)
+    escribir_paleta(c)
+    if shutil.which("fastfetch"):
+        ff.ilustrar(c)
+    efectos.aplicar(c)
+    preparar_liberacion(c, poner_fondo(c))
+    JAPON_LUA.write_text(lua_japon(c))
+    run("noctalia", "msg", "color-scheme-set", "custom", "BankaiRice")
+    run("noctalia", "msg", "templates-apply")
+
+
+# ---------- piezas del tema ----------
+LUA = """-- Generado por Bankai Rice. Se borra al desactivarlo.
+hl.config({
+    general = { gaps_in = 6, gaps_out = 14, border_size = 1 },
+    decoration = { rounding = 2 },
+})
+-- movimiento suave y sin rebote
+hl.curve("ma", { type = "bezier", points = { {0.22, 1}, {0.36, 1} } })
+hl.animation({ leaf = "global",              enabled = true, speed = 4, bezier = "ma" })
+hl.animation({ leaf = "windows",             enabled = true, speed = 4, bezier = "ma", style = "popin 94%" })
+hl.animation({ leaf = "workspaces",          enabled = true, speed = 5, bezier = "ma", style = "slidefade 15%" })
+hl.animation({ leaf = "specialWorkspaceIn",  enabled = true, speed = 4, bezier = "ma", style = "fade" })
+hl.animation({ leaf = "specialWorkspaceOut", enabled = true, speed = 4, bezier = "ma", style = "fade" })
+-- nombres en kanji (también tras reiniciar)
+for i, k in ipairs({ "一", "二", "三", "四", "五", "六", "七", "八", "九", "十" }) do
+    hl.workspace_rule({ workspace = tostring(i), default_name = k })
+end
+"""
+GANCHO = ('\n-- Bankai Rice (solo si está activado)\n'
+          'if io.open(os.getenv("HOME") .. "/.config/hypr/bankai-rice.lua") then require("bankai-rice") end\n')
+
+def _json(*a):
+    try:
+        return json.loads(run(*a, "-j"))
+    except ValueError:
+        return []
+
+def monitores():
+    """(nombre, ancho, alto) en píxeles lógicos."""
+    res = []
+    for m in _json("hyprctl", "monitors"):
+        w, h = round(m["width"] / m["scale"]), round(m["height"] / m["scale"])
+        res.append((m["name"], h, w) if m.get("transform", 0) % 2 else (m["name"], w, h))
+    return res
+
+def barra():
+    """La primera barra activada de Noctalia."""
+    nombres = re.findall(r"'([^']+)'", get("bar.order") or "") or ["default"]
+    return next((n for n in nombres if get(f"bar.{n}.enabled") != "false"), nombres[0])
+
+def renombrar(kanji=True):
+    for w in _json("hyprctl", "workspaces"):
+        i = w["id"]
+        if 1 <= i <= len(KANJI):
+            nombre = KANJI[i - 1] if kanji else str(i)
+            run("hyprctl", "dispatch", f'hl.dsp.workspace.rename({{ workspace = {i}, name = "{nombre}" }})')
+
+def crear_sonido():
+    """Campanilla fūrin sintetizada (parciales que se apagan)."""
+    d = SONIDOS / "stereo"
+    d.mkdir(parents=True, exist_ok=True)
+    (SONIDOS / "index.theme").write_text(
+        "[Sound Theme]\nName=bankai-rice\nInherits=freedesktop\nDirectories=stereo\n\n[stereo]\nOutputProfile=stereo\n")
+    hz, dur = 44100, 1.6
+    muestras = bytearray()
+    for n in range(int(hz * dur)):
+        t = n / hz
+        v = sum(a * math.exp(-t * c) * math.sin(2 * math.pi * f * t)
+                for f, a, c in ((2093, .5, 3.2), (3146, .25, 4.5), (4409, .12, 6), (2101, .2, 2.6)))
+        v *= min(1, t * 400) * 0.35
+        muestras += struct.pack("<hh", *[int(v * 32767)] * 2)
+    wav = d / "base.wav"
+    with wave.open(str(wav), "wb") as w:
+        w.setnchannels(2); w.setsampwidth(2); w.setframerate(hz); w.writeframes(bytes(muestras))
+    run("ffmpeg", "-loglevel", "error", "-y", "-i", str(wav), str(d / "message-new-instant.oga"))
+    wav.unlink()
+
+def instalar_fuentes():
+    FUENTES.mkdir(parents=True, exist_ok=True)
+    nuevas = [f for f in (AQUI / "fuentes").glob("*.ttf") if not (FUENTES / f.name).exists()]
+    for f in nuevas:
+        shutil.copy(f, FUENTES / f.name)
+    if nuevas:
+        run("fc-cache", "-f", str(FUENTES))
+
+def bloqueo(originales):
+    """Pantalla de bloqueo: hora en vertical, fecha y sello 時. Las cajas de clave no se tocan."""
+    logins = [w for w in originales if w.startswith("lockscreen-login-box@")]
+    nuevos = []
+    for salida, ancho, alto in monitores():
+        for nom, cy, w, h, ajustes in (
+            ("hora", 300, 200, 300, {"format": "{:%H}\n{:%M}", "background": True, "background_color": "surface",
+                                    "background_opacity": 0.82, "background_radius": 6.0}),
+            ("fecha", 490, 208, 48, {"format": "{:%m月%d日}", "background": True, "background_color": "surface",
+                                    "background_opacity": 0.82, "background_radius": 6.0}),
+            ("sello", 570, 64, 64, {"format": "時", "color": "on_primary", "background_color": "primary",
+                                    "background_opacity": 0.95, "background_radius": 6.0, "shadow": False}),
+        ):
+            wid = f"japon-{nom}-{salida}"
+            nuevos.append(wid)
+            t = f"lockscreen_widgets.widget.{wid}"
+            for k, v in (("type", "clock"), ("output", salida), ("cx", ancho - 190.0), ("cy", float(cy)),
+                         ("box_width", float(w)), ("box_height", float(h)), ("rotation", 0.0),
+                         ("placement_width", float(ancho)), ("placement_height", float(alto)), ("enabled", True)):
+                cset(f"{t}.{k}", json.dumps(v, ensure_ascii=False))
+            comunes = {"background_padding": 8.0, "center_text": True, "font_family": "Shippori Mincho"}
+            for k, v in {**comunes, **ajustes}.items():
+                cset(f"{t}.settings.{k}", json.dumps(v, ensure_ascii=False))
+    for w in originales:
+        if w not in logins:
+            cset(f'lockscreen_widgets.widget."{w}".enabled', "false")
+    cset("lockscreen_widgets.widget_order", logins + nuevos)
+    return nuevos
+
+
+# ---------- banda "Bankai" en el centro de la barra (donde iba la hora) ----------
+FONDO_TXT = CONF / "fondo-bloqueo.txt"
+
+def fondo_elegido():
+    if not FONDO_TXT.exists():
+        FONDO_TXT.write_text("; Fondo de la pantalla de bloqueo con el tema puesto. Última línea:\n"
+                             "; luna · enso · sakura · seleccionado (el de Noctalia) · /ruta/a/tu/imagen\nluna\n")
+    lineas = [l.strip() for l in FONDO_TXT.read_text().splitlines() if l.strip() and not l.startswith(";")]
+    return lineas[-1] if lineas else "luna"
+
+def poner_fondo(c):
+    """Pone el fondo del bloqueo y devuelve lo que la animación necesita para calcarlo."""
+    n = fondo_elegido()
+    if n in fondo.NOMBRES:
+        clave = hashlib.sha1((n + c["fondo"] + c["acento"] + c["texto"] + c["panel"] + str((AQUI / "fondo.py").stat().st_mtime)).encode()).hexdigest()[:8]
+        ruta = CONF / "fondos" / f"{n}-{clave}.png"
+        if not ruta.exists():
+            for viejo in ruta.parent.glob(f"{n}-*.png"):
+                viejo.unlink()
+            fondo.dibujar(n, c, ruta)
+        # nítido y sin velo: los bordes de la imagen son del mismo color que el relleno
+        info = {"fondo": str(ruta), "estirar": False, "relleno": fondo.borde(c), "velo": 0.0}
+    else:
+        sel = run("noctalia", "msg", "wallpaper-get") if n == "seleccionado" else os.path.expanduser(n)
+        # con desenfoque, Noctalia estira la imagen a toda la pantalla: la animación hace igual
+        info = {"fondo": sel if Path(sel).is_file() else "", "estirar": True, "relleno": "#000000", "velo": 0.3}
+    if info["fondo"]:
+        cset("lockscreen.wallpaper", json.dumps(info["fondo"], ensure_ascii=False))
+    cset("lockscreen.blur_intensity", "0.1" if info["estirar"] else "0.0")
+    cset("lockscreen.tint_intensity", str(info["velo"]))
+    cset("wallpaper.fill_color", json.dumps("" if info["estirar"] else info["relleno"]))
+    return info
+
+BANKAI_TXT = CONF / "bankai.txt"   # número del diseño elegido (1-4)
+_BASE = {"type": "custom_button", "show_glyph": False, "scale": 1.4, "interactive": False}  # sin hover ni clic
+BANKAI = {
+    # 1 · Banda: bloque del color de acento
+    "1": {"bankai": {"label": "╱╱  卍解 BANKAI  ╱╱", "font_family": "Yuji Syuku", "font_weight": 800,
+                     "color": "on_primary", "capsule": True, "capsule_fill": "primary",
+                     "capsule_radius": 3.0, "capsule_padding": 14.0}},
+    # 2 · Sello y firma: hanko cuadrado y nombre espaciado
+    "2": {"bankai2_sello": {"label": "卍解", "font_family": "Shippori Mincho", "font_weight": 800,
+                            "color": "on_primary", "capsule": True, "capsule_fill": "primary",
+                            "capsule_radius": 2.0, "capsule_padding": 8.0},
+          "bankai2": {"label": "B  A  N  K  A  I", "font_family": "Shippori Mincho", "font_weight": 500,
+                      "color": "on_surface"}},
+    # 3 · Tinta: corchetes japoneses sobre placa oscura
+    "3": {"bankai3": {"label": "「  卍 解  」", "font_family": "Shippori Mincho", "font_weight": 700,
+                      "color": "primary", "capsule": True, "capsule_fill": "surface_container",
+                      "capsule_border": "primary", "capsule_radius": 0.0, "capsule_padding": 18.0}},
+    # 4 · Zanpakutō: el texto forma una espada; va en tres piezas solo para darle color a cada una
+    "4": {nombre: {"label": texto, "font_family": "Shippori Mincho", "font_weight": 700, "color": color}
+          for nombre, texto, color in (("bankai4_mango", "▰▰▰▰┃", "primary"),
+                                       ("bankai4", "卍解 BANKAI", "on_surface"),
+                                       ("bankai4_hoja", "━━━━━━━━━╸", "primary"))},
+}
+
+def bankai_elegido():
+    n = BANKAI_TXT.read_text().strip() if BANKAI_TXT.exists() else "4"
+    return n if n in BANKAI else "4"
+
+def crear_bankai():
+    """Crea los widgets del diseño elegido y devuelve el valor para el centro de la barra."""
+    diseno = BANKAI[bankai_elegido()]
+    for nombre, ajustes in diseno.items():
+        for k, v in {**_BASE, **ajustes}.items():
+            cset(f"widget.{nombre}.{k}", json.dumps(v, ensure_ascii=False))
+    return json.dumps(list(diseno))
+
+
+# ---------- activar / desactivar ----------
+# (ruta, valor japonés, valor de fábrica si no existía)
+CLAVES = [("bar.@.center", None, "['clock']"),     # @ = tu barra
+          ("lockscreen_widgets.enabled", "true", "true"),
+          ("shell.font_family", json.dumps(FUENTE), '""'),
+          ("widget.workspaces.show_labels", "true", "true"),
+          ("widget.workspaces.label_source", '"name"', '"id"'),
+          ("audio.sound_theme", '"bankai-rice"', '"freedesktop"'),
+          # bloqueo con el fondo que tengas seleccionado en Noctalia (no el animado)
+          ("lockscreen.wallpaper", None, '""'),
+          ("lockscreen.blur_intensity", None, "0.5"),
+          ("lockscreen.tint_intensity", None, "0.3"),
+          ("wallpaper.fill_color", None, "''"),
+          # liberación del Bankai al entrar al escritorio y al desbloquear
+          # la animación espera cargada: se coloca al bloquear y arranca al desbloquear
+          ("hooks.started", json.dumps([f"python3 {AQUI / 'liberar.py'} servir"]), "[]"),
+          ("hooks.session_locked", json.dumps([f"sh -c 'qs -p {AQUI / 'liberacion/shell.qml'} ipc call bankai preparar || python3 {AQUI / 'liberar.py'} servir'"]), "[]"),
+          ("hooks.session_unlocked", json.dumps([f"qs -p {AQUI / 'liberacion/shell.qml'} ipc call bankai liberar madera"]), "[]"),
+          # el fondo del bloqueo entra como tinta que se derrite
+          ("lockscreen.transition", '["melt"]', '["fade", "wipe", "disc", "stripes", "zoom", "honeycomb"]')]
+
+def gs(clave):
+    return run("gsettings", "get", "org.gnome.desktop.interface", clave).strip("'")
+
+def gs_set(clave, v):
+    run("gsettings", "set", "org.gnome.desktop.interface", clave, v)
+
+def ini_linea(p, clave):
+    if p.exists():
+        m = re.search(rf"^{clave}=(.*)$", p.read_text(), re.M)
+        return m.group(1) if m else None
+
+def ini_poner(p, clave, v):
+    if p.exists() and v is not None:
+        p.write_text(re.sub(rf"^{clave}=.*$", f"{clave}={v}", p.read_text(), flags=re.M))
+
+def foto():
+    orden = ["".join(x) for x in orden_bloqueo()]
+    return {
+        "esquema": run("noctalia", "msg", "color-scheme-get").split(maxsplit=1),
+        "claves": {r: get(r) or fabrica for r, _, fabrica in [(x.replace("@", barra()), v, f) for x, v, f in CLAVES]},
+        "bloqueo_orden": orden,
+        "bloqueo_activos": {w: get(f'lockscreen_widgets.widget."{w}".enabled') or "true" for w in orden},
+        "gs": {k: gs(k) for k in ("icon-theme", "font-name")},
+        "kde_iconos": run("kreadconfig6", "--file", "kdeglobals", "--group", "Icons", "--key", "Theme"),
+        "gtk": {str(p): ini_linea(p, "gtk-icon-theme-name") for p in GTK_INIS},
+        "fastfetch": FASTFETCH.read_text() if FASTFETCH.exists() else None,
+    }
+
+def inicializar():
+    """Crea los ajustes del usuario la primera vez."""
+    if not COLORES_TXT.exists():
+        escribir_colores(dict(FABRICA))
+    for nombre, texto in (
+        ("efectos.txt", "; Efectos de Bankai Rice: si / no\nanimacion = si\n; sonido: templo · taiko · acero · no\nsonido = templo\n"
+                        "estela = si\nviento = si\nkanji = si\naura = si\ntransicion = si\n; velocidad: lenta · normal · rapida\nvelocidad = normal\n"
+                        "; estilo de la liberación: minimo · clasico\nestilo = minimo\n; monitor del reloj colgante (vacío = la pantalla del portátil)\nmonitor =\n"),
+        ("bankai-nombre.txt", "; Nombre de tu Bankai: kanji en la primera línea, lectura en la segunda.\n夜桜一閃\nYOZAKURA ISSEN\n"),
+        ("bankai.txt", "4\n")):
+        if not (CONF / nombre).exists():
+            (CONF / nombre).write_text(texto)
+    fondo_elegido()
+
+def reloj(encender):
+    if not shutil.which("qs"):
+        return
+    subprocess.run(["qs", "-p", str(RELOJ), "kill"], capture_output=True)
+    if encender:
+        subprocess.run(["qs", "-n", "-d", "-p", str(RELOJ)], capture_output=True)
+
+def activar():
+    hl = HYPR / "hyprland.lua"
+    if not hl.exists():
+        raise SystemExit("Se necesita Hyprland configurado en Lua (~/.config/hypr/hyprland.lua).")
+    copias = STATE / "copias"
+    copias.mkdir(exist_ok=True)
+    for f in (hl, H / ".config/kitty/kitty.conf"):
+        if f.exists() and not (copias / f.name).exists():
+            shutil.copy(f, copias / f.name)
+    instalar_fuentes()
+    crear_sonido()
+    if not ESTADO.exists():  # nunca pisar la foto original
+        ESTADO.parent.mkdir(parents=True, exist_ok=True)
+        ESTADO.write_text(json.dumps(foto(), ensure_ascii=False, indent=2))
+    antes = json.loads(ESTADO.read_text())
+    if 'require("bankai-rice")' not in hl.read_text():
+        with hl.open("a") as f:
+            f.write(GANCHO)
+    centro = crear_bankai()
+    for ruta, valor, _ in CLAVES:
+        if ruta == "bar.@.center":
+            ruta, valor = f"bar.{barra()}.center", centro
+        if ruta == "lockscreen.transition":
+            op = efectos.opciones()
+            if op["animacion"]:   # la liberación ES la transición: la de Noctalia la retrasaría
+                valor = "[]"
+            elif not op["transicion"]:
+                continue
+        if valor is None:  # lo pone poner_fondo() junto con la paleta
+            continue
+        cset(ruta, valor)
+    nuevos = bloqueo(antes["bloqueo_orden"])
+    antes["bloqueo_japon"] = nuevos
+    ESTADO.write_text(json.dumps(antes, ensure_ascii=False, indent=2))
+    if dolphin.base_iconos():     # carpetas teñidas (si hay un tema de iconos compatible)
+        gs_set("icon-theme", ICONOS)
+        run("kwriteconfig6", "--file", "kdeglobals", "--group", "Icons", "--key", "Theme", ICONOS)
+        for p in GTK_INIS:
+            ini_poner(p, "gtk-icon-theme-name", ICONOS)
+    gs_set("font-name", f"{FUENTE} 10")
+    if shutil.which("fastfetch"):
+        ff.configs()
+    aplicar_paleta()
+    run("hyprctl", "reload")
+    renombrar()
+    reloj(True)
+    subprocess.Popen([sys.executable, str(AQUI / "liberar.py"), "ver"], start_new_session=True)
+    avisar("Activado")
+
+def desactivar():
+    a = json.loads(ESTADO.read_text())
+    JAPON_LUA.unlink(missing_ok=True)
+    run("noctalia", "msg", "color-scheme-set", *a["esquema"])
+    for ruta, valor in a["claves"].items():
+        cset(ruta, valor)
+    for w in a.get("bloqueo_japon", []):
+        cset(f"lockscreen_widgets.widget.{w}.enabled", "false")
+    for w, v in a["bloqueo_activos"].items():
+        cset(f'lockscreen_widgets.widget."{w}".enabled', v)
+    if a["bloqueo_orden"]:
+        cset("lockscreen_widgets.widget_order", a["bloqueo_orden"])
+    run("noctalia", "msg", "templates-apply")
+    for k, v in a["gs"].items():
+        gs_set(k, v)
+    if a["kde_iconos"]:
+        run("kwriteconfig6", "--file", "kdeglobals", "--group", "Icons", "--key", "Theme", a["kde_iconos"])
+    for p, v in a["gtk"].items():
+        ini_poner(Path(p), "gtk-icon-theme-name", v)
+    ff.quitar()
+    efectos.aplicar(None)
+    subprocess.run([sys.executable, str(AQUI / "liberar.py"), "parar"])
+    ini_poner(QT6CT, "icon_theme", a.get("qt6ct_iconos"))
+    dolphin.quitar(a.get("dolphin"))
+    if a["fastfetch"] is None:
+        FASTFETCH.unlink(missing_ok=True)
+    else:
+        FASTFETCH.write_text(a["fastfetch"])
+    reloj(False)
+    run("hyprctl", "reload")
+    renombrar(kanji=False)
+    ESTADO.unlink()
+    avisar("Desactivado: tu tema de siempre")
+
+
+def elegir_bankai(n):
+    if n not in BANKAI:
+        sys.exit("Elige un diseño entre 1 y 4.")
+    BANKAI_TXT.write_text(n + "\n")
+    if ESTADO.exists():
+        cset(f"bar.{barra()}.center", crear_bankai())
+
+
+def aplicar():
+    """Vuelve a aplicar colores.txt si el tema está puesto."""
+    if ESTADO.exists():
+        aplicar_paleta()
+        run("hyprctl", "reload")
+        renombrar()
+
+
+if __name__ == "__main__":
+    inicializar()
+    orden = sys.argv[1] if len(sys.argv) > 1 else "alternar"
+    if orden == "inicializar":
+        sys.exit(0)
+    if orden == "fondo":
+        if len(sys.argv) < 3:
+            sys.exit("Uso: tema.py fondo luna|enso|sakura|seleccionado|/ruta/imagen")
+        fondo_elegido()
+        lineas = FONDO_TXT.read_text().rstrip("\n").splitlines()
+        FONDO_TXT.write_text("\n".join([l for l in lineas if l.startswith(";")] + [sys.argv[2]]) + "\n")
+        aplicar()
+        sys.exit(0)
+    if orden == "bankai":
+        elegir_bankai(sys.argv[2] if len(sys.argv) > 2 else "")
+        sys.exit(0)
+    if orden == "alternar":
+        orden = "desactivar" if ESTADO.exists() else "activar"
+    if orden == "desactivar" and not ESTADO.exists():
+        sys.exit("El tema no está activado.")
+    try:
+        {"activar": activar, "desactivar": desactivar, "aplicar": aplicar}[orden]()
+    except Exception as e:
+        avisar(f"Falló al {orden}: {e}")
+        raise

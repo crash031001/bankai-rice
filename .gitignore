@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+*.bak
+# generated on each machine
+src/liberacion/config.json
+src/liberacion/*.svg
+src/liberacion/*.png
+src/sonidos/

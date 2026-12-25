@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=japon-enso
+Description=Ensō que se dibuja mientras arranca
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/japon-enso
+ScriptFile=/usr/share/plymouth/themes/japon-enso/japon-enso.script
