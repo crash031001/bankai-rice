@@ -1,6 +1,6 @@
 # 卍解 Bankai Rice
 
-[English](README.md) · **Español** · versión 1.0.1 · [Cambios](CHANGELOG.md) · [Colaborar](CONTRIBUTING.md) · MIT
+[English](README.md) · **Español** · versión 1.1.0 · [Cambios](CHANGELOG.md) · [Colaborar](CONTRIBUTING.md) · MIT
 
 Un tema japonés, inspirado en las liberaciones de espada, para **Hyprland + Noctalia**, con un
 interruptor: lo activas y cambia todo el aspecto; lo desactivas y tu escritorio vuelve a como estaba.
@@ -85,6 +85,7 @@ Todo está en `~/.config/bankai-rice/`.
 | `bankai-nombre.txt` | el nombre de *tu* Bankai (estilo clásico) |
 | `fondo-bloqueo.txt` | `luna`, `enso`, `sakura`, `seleccionado` o la ruta de tu imagen |
 | `bankai.txt` | diseño de la barra, del 1 al 4 |
+| `iconos.txt` | iconos de la tira del reloj |
 
 | Clave de `efectos.txt` | Valores |
 |---|---|
@@ -100,6 +101,22 @@ python3 liberar.py          # ver la animación
 python3 tema.py fondo enso  # cambiar el fondo de bloqueo
 python3 tema.py bankai 2    # cambiar el diseño de la barra
 ```
+
+### Iconos de la tira del reloj
+
+![iconos del reloj](docs/img/clock-icons.png)
+
+Los iconos de la parte baja del reloj colgante son de adorno y los eliges tú, hasta cuatro:
+
+```bash
+python3 ~/.local/share/bankai-rice/tema.py iconos flor espada luna
+python3 ~/.local/share/bankai-rice/tema.py iconos 侍 ~/Imágenes/mi-icono.svg
+python3 ~/.local/share/bankai-rice/tema.py iconos ninguno
+```
+
+Incluidos: `cafe musica codigo juego libro corazon luna sol flor gato espada estrella`. También
+vale cualquier kanji o letra, o tu propio SVG/PNG (se tiñe a juego; usa fondo transparente). Puedes
+editar `~/.config/bankai-rice/iconos.txt` en su lugar, uno por línea; el reloj cambia al guardar.
 
 ## Qué toca en tu sistema
 

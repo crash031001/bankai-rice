@@ -23,6 +23,19 @@ ShellRoot {
         onLoaded: { try { const c = JSON.parse(text()); root.tema = { acento: c.acento, fondo: c.base, texto: c.papel } } catch (x) {} }
     }
 
+    // Iconos de la tira: uno por línea, hasta cuatro. Se actualizan al guardar.
+    property var iconos: ["cafe", "musica", "codigo"]
+    FileView {
+        path: Quickshell.env("HOME") + "/.config/bankai-rice/iconos.txt"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: {
+            root.iconos = text().split("\n").map(l => l.trim()).filter(l => l && !l.startsWith(";"))
+                .map(l => l.startsWith("~/") ? Quickshell.env("HOME") + l.slice(1) : l)
+                .filter(l => l !== "ninguno").slice(0, 4)
+        }
+    }
+
     SystemClock { id: reloj; precision: SystemClock.Minutes }
 
     Efectos { id: efectos }
@@ -45,7 +58,7 @@ ShellRoot {
             mask: Region { item: reloj_tira.zona }   // solo la tira recibe clics
 
             Reloj {
-                id: reloj_tira; fecha: reloj.date; tema: root.tema
+                id: reloj_tira; fecha: reloj.date; tema: root.tema; iconos: root.iconos
                 onPulsado: if (efectos.viento) { mecer(); panel.soltar(3) }
             }
 

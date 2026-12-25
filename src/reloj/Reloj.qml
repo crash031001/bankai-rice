@@ -5,6 +5,7 @@ Item {
     id: r
     property var fecha: new Date()
     property var tema
+    property var iconos: ["cafe", "musica", "codigo"]
     width: 340; height: 364
 
     readonly property color acento: tema.acento
@@ -82,12 +83,13 @@ Item {
         x: 254; y: r.caida + 216; width: 22; height: 22; radius: 4; rotation: -3; color: r.acento
         Letra { anchors.centerIn: parent; text: "時"; color: r.fondo; font.pixelSize: 15 }
     }
-    // café · música · código (solo adorno)
+    // adornos (sin clic): los elige el usuario en iconos.txt
     Row {
-        x: 229; y: r.caida + 264; spacing: 11; scale: 0.9
+        x: 265 - width / 2; y: r.caida + 264
+        spacing: r.iconos.length > 3 ? 4 : 10
         Repeater {
-            model: ["cafe", "musica", "codigo"]
-            Icono { required property string modelData; tipo: modelData; tono: r.alfa(r.texto, 0.6); grosor: 1.4; width: 17; height: 17 }
+            model: r.iconos
+            Adorno { required property string modelData; valor: modelData; tono: r.alfa(r.texto, 0.6) }
         }
     }
 }

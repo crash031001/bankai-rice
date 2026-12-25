@@ -1,6 +1,6 @@
 # 卍解 Bankai Rice
 
-**English** · [Español](README.es.md) · version 1.0.1 · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · MIT
+**English** · [Español](README.es.md) · version 1.1.0 · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · MIT
 
 A Japanese, sword-release themed rice for **Hyprland + Noctalia**, with a one-click switch:
 turn it on for the whole look, turn it off and your desktop goes back to how it was.
@@ -84,6 +84,7 @@ The interface and setting names are in Spanish. Everything lives in `~/.config/b
 | `bankai-nombre.txt` | the name of *your* Bankai (classic style) |
 | `fondo-bloqueo.txt` | `luna`, `enso`, `sakura`, `seleccionado` or a path to your image |
 | `bankai.txt` | bar design, 1 to 4 |
+| `iconos.txt` | icons on the clock strip |
 
 | `efectos.txt` key | Values |
 |---|---|
@@ -99,6 +100,23 @@ python3 liberar.py          # preview the animation
 python3 tema.py fondo enso  # change the lock wallpaper
 python3 tema.py bankai 2    # change the bar design
 ```
+
+### Clock strip icons
+
+![clock icons](docs/img/clock-icons.png)
+
+The icons at the bottom of the hanging clock are decorative and yours to choose, up to four:
+
+```bash
+python3 ~/.local/share/bankai-rice/tema.py iconos flor espada luna
+python3 ~/.local/share/bankai-rice/tema.py iconos 侍 ~/Pictures/my-icon.svg
+python3 ~/.local/share/bankai-rice/tema.py iconos ninguno
+```
+
+Built in: `cafe musica codigo juego libro corazon luna sol flor gato espada estrella`. You can also
+use any single kanji or letter, or your own SVG/PNG (it is tinted to match; use a transparent
+background). You can edit `~/.config/bankai-rice/iconos.txt` instead, one per line; the clock
+updates when you save.
 
 ## What it touches
 

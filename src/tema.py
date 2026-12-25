@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bankai Rice: interruptor del tema.  Uso: tema.py [alternar|activar|desactivar|aplicar|fondo X|bankai N|inicializar]
+"""Bankai Rice: interruptor del tema.  Uso: tema.py [alternar|activar|desactivar|aplicar|fondo X|bankai N|iconos A B C|inicializar]
 
 Al activar guarda una foto de lo que va a tocar en ~/.local/state/bankai-rice/antes.json
 y al desactivar lo devuelve tal cual. Solo restaura esas claves: lo demás que cambies
@@ -27,6 +27,7 @@ SONIDOS = H / ".local/share/sounds/bankai-rice"
 KANJI = "一二三四五六七八九十"
 ICONOS = dolphin.NOMBRE_ICONOS
 RELOJ = APP / "reloj/shell.qml"
+ICONOS_RELOJ = "cafe musica codigo juego libro corazon luna sol flor gato espada estrella".split()
 FUENTE = "Zen Kaku Gothic New"
 
 
@@ -433,10 +434,34 @@ def inicializar():
                         "estela = si\nviento = si\nkanji = si\naura = si\ntransicion = si\n; velocidad: lenta · normal · rapida\nvelocidad = normal\n"
                         "; estilo de la liberación: minimo · clasico\nestilo = minimo\n; monitor del reloj colgante (vacío = la pantalla del portátil)\nmonitor =\n"),
         ("bankai-nombre.txt", "; Nombre de tu Bankai: kanji en la primera línea, lectura en la segunda.\n夜桜一閃\nYOZAKURA ISSEN\n"),
+        ("iconos.txt", "; Iconos de la tira del reloj: uno por línea, hasta cuatro. Se ven al guardar.\n"
+                       "; Incluidos: " + " ".join(ICONOS_RELOJ) + "\n"
+                       "; También: un kanji o letra (侍), la ruta de una imagen (~/Imágenes/mi.svg) o \"ninguno\".\n"
+                       "cafe\nmusica\ncodigo\n"),
         ("bankai.txt", "4\n")):
         if not (CONF / nombre).exists():
             (CONF / nombre).write_text(texto)
     fondo_elegido()
+
+def elegir_iconos(lista):
+    """Escribe los adornos del reloj. Acepta nombres incluidos, un kanji/letra, rutas o "ninguno"."""
+    archivo = CONF / "iconos.txt"
+    if not lista:
+        print(archivo.read_text(), end="")
+        return
+    validos = []
+    for x in lista:
+        ruta = Path(os.path.expanduser(x))
+        if x in ICONOS_RELOJ or x == "ninguno" or len(x) == 1:
+            validos.append(x)
+        elif ruta.is_file():
+            validos.append(str(ruta.resolve()))
+        else:
+            sys.exit(f"«{x}» no es un icono incluido, un carácter ni una imagen que exista.")
+    if len(validos) > 4:
+        sys.exit("Como máximo cuatro iconos.")
+    cabecera = [l for l in archivo.read_text().splitlines() if l.startswith(";")]
+    archivo.write_text("\n".join(cabecera + validos) + "\n")
 
 def reloj(encender):
     if not shutil.which("qs"):
@@ -557,6 +582,9 @@ if __name__ == "__main__":
         lineas = FONDO_TXT.read_text().rstrip("\n").splitlines()
         FONDO_TXT.write_text("\n".join([l for l in lineas if l.startswith(";")] + [sys.argv[2]]) + "\n")
         aplicar()
+        sys.exit(0)
+    if orden == "iconos":
+        elegir_iconos(sys.argv[2:])
         sys.exit(0)
     if orden == "bankai":
         elegir_bankai(sys.argv[2] if len(sys.argv) > 2 else "")

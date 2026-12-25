@@ -3,6 +3,14 @@
 This project follows [Semantic Versioning](https://semver.org/) ·
 Este proyecto sigue [versionado semántico](https://semver.org/lang/es/).
 
+## [1.1.0] - 2026-12-25
+
+### Added · Añadido
+- Choose the icons on the clock strip (`iconos.txt` or `tema.py iconos`): 12 built-in icons,
+  any kanji or letter, or your own SVG/PNG.
+  Elige los iconos de la tira del reloj (`iconos.txt` o `tema.py iconos`): 12 incluidos,
+  cualquier kanji o letra, o tu propio SVG/PNG.
+
 ## [1.0.1] - 2026-12-25
 
 ### Changed · Cambiado
@@ -31,3 +39,4 @@ First public release · Primera versión pública.
 
 [1.0.0]: https://github.com/crash031001/bankai-rice/releases/tag/v1.0.0
 [1.0.1]: https://github.com/crash031001/bankai-rice/releases/tag/v1.0.1
+[1.1.0]: https://github.com/crash031001/bankai-rice/releases/tag/v1.1.0
