@@ -14,6 +14,7 @@ modulo() { # módulo-de-python  paquete
     python3 -c "import $1" 2>/dev/null || { falta+=("python: $1"); paquetes+=("$2"); }
 }
 
+echo "Bankai Rice $(cat "$AQUI/VERSION")"
 echo "== Checking requirements / Comprobando requisitos"
 pide hyprctl hyprland
 pide noctalia noctalia
@@ -63,7 +64,7 @@ if [ -f "$HOME/.local/state/bankai-rice/antes.json" ]; then
 fi
 mkdir -p "$APP" "$MENU"
 cp -r "$AQUI"/src/. "$APP"/
-cp "$AQUI/uninstall.sh" "$APP"/
+cp "$AQUI/uninstall.sh" "$AQUI/VERSION" "$APP"/
 chmod +x "$APP"/tema.py "$APP"/colores.py "$APP"/liberar.py "$APP"/arranque.sh "$APP"/uninstall.sh
 python3 "$APP/tema.py" inicializar
 

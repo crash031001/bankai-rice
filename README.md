@@ -1,6 +1,6 @@
 # 卍解 Bankai Rice
 
-**English** · [Español](README.es.md)
+**English** · [Español](README.es.md) · version 1.0.0 · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · MIT
 
 A Japanese, sword-release themed rice for **Hyprland + Noctalia**, with a one-click switch:
 turn it on for the whole look, turn it off and your desktop goes back to how it was.

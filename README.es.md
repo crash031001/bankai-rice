@@ -1,6 +1,6 @@
 # 卍解 Bankai Rice
 
-[English](README.md) · **Español**
+[English](README.md) · **Español** · versión 1.0.0 · [Cambios](CHANGELOG.md) · [Colaborar](CONTRIBUTING.md) · MIT
 
 Un tema japonés, inspirado en las liberaciones de espada, para **Hyprland + Noctalia**, con un
 interruptor: lo activas y cambia todo el aspecto; lo desactivas y tu escritorio vuelve a como estaba.
