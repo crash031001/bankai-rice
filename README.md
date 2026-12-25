@@ -1,20 +1,23 @@
 # 卍解 Bankai Rice
 
-**English** · [Español](README.es.md) · version 1.0.0 · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · MIT
+**English** · [Español](README.es.md) · version 1.0.1 · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · MIT
 
 A Japanese, sword-release themed rice for **Hyprland + Noctalia**, with a one-click switch:
 turn it on for the whole look, turn it off and your desktop goes back to how it was.
 
-![Minimal liberation animation](docs/img/liberation-minimal.gif)
+![liberation animation](docs/img/liberation-minimal.webp)
+
+▶ [Watch with sound (MP4, 1280×800, 60 fps)](docs/video/liberation-minimal.mp4)
 
 ## What you get
 
 - **Liberation animation** when you unlock or log in: ink, 卍解, a single brush slash, sakura
   petals, and the screen splits open onto your desktop. Two styles:
 
-  | `estilo = minimo` (default) | `estilo = clasico` |
+  | Minimal (default) · `estilo = minimo` | Classic · `estilo = clasico` |
   |---|---|
-  | ![minimal](docs/img/liberation-minimal.png) | ![classic](docs/img/liberation-classic.png) |
+  | ![Minimal (default)](docs/img/liberation-minimal.webp) | ![Classic](docs/img/liberation-classic.webp) |
+  | [Watch with sound](docs/video/liberation-minimal.mp4) | [Watch with sound](docs/video/liberation-classic.mp4) |
 
 - **Color theme** with a graphical editor (windows, bar, terminal, Dolphin, folders).
 - **Hanging tanzaku clock** on the desktop; click it for the calendar. Petals in the wind.

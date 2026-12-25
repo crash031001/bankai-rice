@@ -1,20 +1,23 @@
 # 卍解 Bankai Rice
 
-[English](README.md) · **Español** · versión 1.0.0 · [Cambios](CHANGELOG.md) · [Colaborar](CONTRIBUTING.md) · MIT
+[English](README.md) · **Español** · versión 1.0.1 · [Cambios](CHANGELOG.md) · [Colaborar](CONTRIBUTING.md) · MIT
 
 Un tema japonés, inspirado en las liberaciones de espada, para **Hyprland + Noctalia**, con un
 interruptor: lo activas y cambia todo el aspecto; lo desactivas y tu escritorio vuelve a como estaba.
 
-![Animación mínima](docs/img/liberation-minimal.gif)
+![animación de liberación](docs/img/liberation-minimal.webp)
+
+▶ [Ver con sonido (MP4, 1280×800, 60 fps)](docs/video/liberation-minimal.mp4)
 
 ## Qué incluye
 
 - **Animación de liberación** al desbloquear o iniciar sesión: tinta, 卍解, un tajo de pincel,
   pétalos de cerezo, y la pantalla se parte y deja ver tu escritorio. Dos estilos:
 
-  | `estilo = minimo` (por defecto) | `estilo = clasico` |
+  | Mínima (por defecto) · `estilo = minimo` | Clásica · `estilo = clasico` |
   |---|---|
-  | ![mínima](docs/img/liberation-minimal.png) | ![clásica](docs/img/liberation-classic.png) |
+  | ![Mínima (por defecto)](docs/img/liberation-minimal.webp) | ![Clásica](docs/img/liberation-classic.webp) |
+  | [Ver con sonido](docs/video/liberation-minimal.mp4) | [Ver con sonido](docs/video/liberation-classic.mp4) |
 
 - **Tema de colores** con editor gráfico (ventanas, barra, terminal, Dolphin, carpetas).
 - **Reloj colgante** (*tanzaku*) en el escritorio; con un clic abre el calendario. Pétalos al viento.

@@ -3,6 +3,14 @@
 This project follows [Semantic Versioning](https://semver.org/) ·
 Este proyecto sigue [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.1] - 2026-12-25
+
+### Changed · Cambiado
+- New demo videos: both animations complete, at 60 fps, with sound (rendered frame by frame
+  from the real animation).
+  Videos de demostración nuevos: las dos animaciones completas, a 60 fps y con sonido
+  (generados fotograma a fotograma desde la animación real).
+
 ## [1.0.0] - 2026-12-25
 
 First public release · Primera versión pública.
@@ -22,3 +30,4 @@ First public release · Primera versión pública.
   Instalador con comprobación de requisitos, y desinstalador.
 
 [1.0.0]: https://github.com/crash031001/bankai-rice/releases/tag/v1.0.0
+[1.0.1]: https://github.com/crash031001/bankai-rice/releases/tag/v1.0.1
