@@ -3,7 +3,7 @@
 This project follows [Semantic Versioning](https://semver.org/) ·
 Este proyecto sigue [versionado semántico](https://semver.org/lang/es/).
 
-## [Unreleased]
+## [1.4.0] - 2026-12-26
 
 ### Added · Añadido
 - The swordsman of the classic animations has an aura: moving, still or off (`aura_figura`).
@@ -128,6 +128,7 @@ First public release · Primera versión pública.
 
 [1.0.0]: https://github.com/crash031001/bankai-rice/releases/tag/v1.0.0
 [1.0.1]: https://github.com/crash031001/bankai-rice/releases/tag/v1.0.1
+[1.4.0]: https://github.com/crash031001/bankai-rice/releases/tag/v1.4.0
 [1.3.0]: https://github.com/crash031001/bankai-rice/releases/tag/v1.3.0
 [1.2.0]: https://github.com/crash031001/bankai-rice/commit/8387eb1
 [1.1.0]: https://github.com/crash031001/bankai-rice/releases/tag/v1.1.0
