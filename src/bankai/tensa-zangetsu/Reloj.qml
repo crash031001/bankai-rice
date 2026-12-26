@@ -1,6 +1,7 @@
 import QtQuick
+import QtQuick.Shapes
 import Quickshell
-// La luna negra: cuelga de una cadena, los minutos encienden su filo y debajo pende el tramo roto.
+// La luna negra en eclipse: cuelga de una cadena, los minutos encienden su aro desde arriba y debajo pende el tramo roto.
 // En reposo no se mueve nada; solo gasta al cambiar el minuto, con el clic y en un destello suelto.
 Item {
     id: r
@@ -15,8 +16,8 @@ Item {
     readonly property color texto: tema.texto
     readonly property string dia: ["日", "月", "火", "水", "木", "金", "土"][fecha.getDay()] + "曜日"
     readonly property int px: 240                // de dónde cuelga
-    readonly property int radio: 74
-    readonly property int cy: 158                // centro del disco
+    readonly property int radio: 76
+    readonly property int cy: 160                // centro del disco
     property alias zona: disco                   // parte que recibe clics
     signal pulsado()
     function alfa(c, a) { return Qt.rgba(c.r, c.g, c.b, a) }
@@ -76,64 +77,60 @@ Item {
             }
         }
 
-        Canvas {        // disco, luna y filo: se pinta una vez por minuto
+        // disco y aro: figuras de verdad, no una imagen, para que el borde salga limpio a cualquier escala
+        component Disco: Rectangle {
+            x: r.px - radius; y: r.cy - radius; width: 2 * radius; height: width; antialiasing: true
+        }
+        Repeater { model: 5; Disco { required property int index; radius: r.radio + 5 - index; y: r.cy - radius + 2; color: Qt.rgba(0, 0, 0, 0.06) } }
+        Disco { radius: r.radio; color: "#030304" }
+        Disco { radius: r.radio - 7; color: r.fondo }
+        component Aro: ShapePath {
+            id: aro
+            property real vuelta: 360
+            fillColor: "transparent"; capStyle: ShapePath.RoundCap
+            PathAngleArc { centerX: r.px; centerY: r.cy; radiusX: r.radio - 3.5; radiusY: radiusX; startAngle: -90; sweepAngle: aro.vuelta }
+        }
+        Shape {
             id: luna
-            x: r.px - r.radio - 12; y: r.cy - r.radio - 12
-            width: 2 * r.radio + 24; height: width
             readonly property real avance: r.fecha.getMinutes() / 60
-            property string clave: "" + r.fondo + r.texto + r.acento + avance
-            onClaveChanged: requestPaint()
-            onPaint: {
-                const c = getContext("2d"); c.reset()
-                const m = width / 2, R = r.radio, h = R * 0.88, hx = m - R * 0.16, hy = m - R * 0.10
-                for (let i = 6; i > 0; i--) { c.fillStyle = "rgba(0,0,0,0.045)"; c.beginPath(); c.arc(m, m + 2, R + i, 0, 7); c.fill() }
-                c.fillStyle = "#030304"; c.beginPath(); c.arc(m, m, R, 0, 7); c.fill()              // la luna, negra
-                c.fillStyle = r.fondo; c.beginPath(); c.arc(hx, hy, h, 0, 7); c.fill()             // su hueco: aquí va la hora
-                c.strokeStyle = r.alfa(r.texto, 0.20); c.lineWidth = 1
-                c.beginPath(); c.arc(m, m, R - 0.5, 0, 7); c.stroke()
-                // el filo: de la punta de arriba a la de abajo, tanto como minutos lleve la hora
-                const a0 = luna.desde, a1 = luna.hasta
-                c.lineCap = "round"
-                c.strokeStyle = r.alfa(r.texto, 0.34); c.lineWidth = 1.2
-                c.beginPath(); c.arc(m, m, R - 1, a0, a1); c.stroke()
-                if (avance > 0) {
-                    const f = a0 + (a1 - a0) * avance
-                    c.strokeStyle = r.alfa(r.acento, 0.22); c.lineWidth = 6
-                    c.beginPath(); c.arc(m, m, R - 1, a0, f); c.stroke()
-                    c.strokeStyle = r.acento; c.lineWidth = 2.2
-                    c.beginPath(); c.arc(m, m, R - 1, a0, f); c.stroke()
-                }
-            }
-            readonly property real desde: -1.35
-            readonly property real hasta: 2.45
+            anchors.fill: parent
+            preferredRendererType: Shape.CurveRenderer
+            Aro { strokeColor: r.alfa(r.texto, 0.26); strokeWidth: 1.2 }
+            Aro { vuelta: 360 * luna.avance; strokeWidth: 6; strokeColor: luna.avance > 0 ? r.alfa(r.acento, 0.22) : "transparent" }
+            Aro { vuelta: 360 * luna.avance; strokeWidth: 2.4; strokeColor: luna.avance > 0 ? r.acento : "transparent" }
         }
 
-        component Letra: Text { color: r.texto; font.family: fm.name }
-        Item {          // centrado en el hueco de la luna, no en el disco
-            x: r.px - r.radio * 0.16; y: r.cy - r.radio * 0.10
-            Letra {
-                x: -width / 2; y: -height / 2 - 3
-                text: Qt.formatTime(r.fecha, "HH:mm"); font.pixelSize: 37; font.letterSpacing: -0.5
-            }
-            Letra { x: -width / 2; y: 17; text: r.dia; opacity: 0.78; font { pixelSize: 13; letterSpacing: 3 } }
+        // cada texto se centra por su tinta, no por su caja: ni el interletraje ni la fuente lo desplazan
+        component Letra: Text {
+            id: l
+            property real medio: 0
+            color: r.texto; font.family: fm.name
+            x: -(tinta.tightBoundingRect.x + tinta.tightBoundingRect.width / 2)
+            y: medio - baselineOffset - (tinta.tightBoundingRect.y + tinta.tightBoundingRect.height / 2)
+            TextMetrics { id: tinta; font: l.font; text: l.text }
+        }
+        Item {
+            x: r.px; y: r.cy - (r.iconos.length ? 0 : 9)      // sin iconos, hora y día se recentran
+            Letra { text: Qt.formatTime(r.fecha, "HH:mm"); font.pixelSize: 38 }
+            Letra { medio: 34; text: r.dia; opacity: 0.78; font { pixelSize: 13; letterSpacing: 3 } }
             Row {
-                x: -width / 2; y: -45; spacing: 8
+                x: -width / 2; y: -34 - height / 2; spacing: 8
                 Repeater {
                     model: r.iconos
                     Loader {
                         required property string modelData
-                        source: "../../reloj/Adorno.qml"; scale: 0.8
-                        onLoaded: { item.valor = modelData; item.tono = Qt.binding(() => r.alfa(r.texto, 0.55)) }
+                        source: "../../reloj/Adorno.qml"; scale: 0.85
+                        onLoaded: { item.valor = modelData; item.tono = Qt.binding(() => r.alfa(r.texto, 0.6)) }
                     }
                 }
             }
         }
 
-        Item {          // destello que recorre el filo una vez
+        Item {          // destello que recorre el aro una vez
             id: brillo
             property real f: 0
-            readonly property real a: luna.desde + (luna.hasta - luna.desde) * f
-            x: r.px + Math.cos(a) * (r.radio - 1); y: r.cy + Math.sin(a) * (r.radio - 1)
+            readonly property real a: (2 * f - 0.5) * Math.PI
+            x: r.px + Math.cos(a) * (r.radio - 3.5); y: r.cy + Math.sin(a) * (r.radio - 3.5)
             rotation: a * 180 / Math.PI + 90
             opacity: destello.running ? Math.min(1, 6 * f, 4 * (1 - f)) : 0
             visible: opacity > 0

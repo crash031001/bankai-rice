@@ -304,8 +304,8 @@ def barra():
 
 def renombrar(kanji=True):
     for w in _json("hyprctl", "workspaces"):
-        i = w["id"]
-        if 1 <= i <= len(KANJI):
+        i = w.get("id")          # los que tienen nombre propio («gaming») no llevan número
+        if isinstance(i, int) and 1 <= i <= len(KANJI):
             nombre = KANJI[i - 1] if kanji else str(i)
             run("hyprctl", "dispatch", f'hl.dsp.workspace.rename({{ workspace = {i}, name = "{nombre}" }})')
 

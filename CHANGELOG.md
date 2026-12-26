@@ -32,6 +32,8 @@ Este proyecto sigue [versionado semántico](https://semver.org/lang/es/).
   Tensa Zangetsu tiene además su sonido de notificación, el kanji del espacio de trabajo partido de un
   tajo y sus iconos de reloj. Iconos nuevos para todos: `cadena`, `hoja`, `llama`. Cada paquete
   recuerda los suyos.
+- Fixed: switching the theme on failed when a workspace had a name instead of a number.
+  Corregido: activar el tema fallaba si algún espacio de trabajo tenía nombre en vez de número.
 - Safe switching: packs are checked and rehearsed first, a failed or interrupted switch is undone,
   and your own tweaks are kept separately for each pack.
   Cambio seguro: se comprueba y ensaya antes, un cambio fallido o cortado se deshace, y tus retoques
