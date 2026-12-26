@@ -170,8 +170,11 @@ def preparar_liberacion(c, bloqueo_info):
     """Colores, figura y fondo que usa la animación que espera cargada."""
     d = AQUI / "liberacion"
     papel = mezcla(c["texto"], "#ffffff", .3)
-    for parte in ("cola", "cuerpo", "pelo"):
-        (d / f"figura-{parte}.svg").write_text(figura.svg(c["acento"], papel, parte=parte))
+    for parte in ("pies", "cuerpo", "pelo"):
+        (d / f"figura-{parte}.svg").write_text(figura.svg(c["acento"], papel, parte=parte, ancho=900))
+    (d / "figura-suelo.svg").write_text(figura.svg(c["acento"], papel, parte="suelo", ancho=2200))
+    (d / "figura-cola.svg").unlink(missing_ok=True)      # de versiones anteriores
+    figura.halo(figura.svg(c["acento"], papel, roca=False, ancho=900), d / "figura-halo.png")
     trazo.crear(d, c["acento"], papel)
     cfg = {"acento": c["acento"], "tinta": mezcla(c["fondo"], "#000000", .35), "papel": papel, "base": c["fondo"], **bloqueo_info}
     if PAQUETE["reloj"]:
@@ -468,6 +471,7 @@ BANKAI = {
 ESTILOS = {"minimo": "Mínima: corta y sobria", "clasico": "Clásica: extendida, con el espadachín"}
 AURAS = {"quieta": "Quieta: se dibuja una vez y no gasta", "viva": "Viva: se mueve mientras el escritorio está despejado",
          "no": "Sin aura"}
+AURAS_FIGURA = {"viva": "Viva: arde detrás de la figura", "quieta": "Quieta: un halo que no se mueve", "no": "Sin aura"}
 NOMBRES_BANKAI = {"1": "Banda", "2": "Sello y firma", "3": "Tinta", "4": "Zanpakutō"}
 
 def disenos(p):
@@ -720,7 +724,7 @@ _SI_NO = {"si": "sí", "no": "no"}
 AJUSTES = {      # clave de efectos.txt: (título, valores); el primero es el de fábrica
     "animacion": ("Animación del Bankai", _SI_NO), "sonido": ("Sonido", {"templo": "Templo", "taiko": "Taiko", "acero": "Acero", "no": "Sin sonido"}),
     "velocidad": ("Velocidad", {"normal": "Normal", "lenta": "Lenta", "rapida": "Rápida"}),
-    "estilo": ("Animación", ESTILOS), "aura_reloj": ("Aura del reloj", AURAS),
+    "estilo": ("Animación", ESTILOS), "aura_reloj": ("Aura del reloj", AURAS), "aura_figura": ("Aura del espadachín", AURAS_FIGURA),
     "viento": ("Movimiento del reloj", _SI_NO), "kanji": ("Kanji del espacio de trabajo", _SI_NO),
     "estela": ("Estela del cursor en Kitty", _SI_NO), "aura": ("Aura de la ventana activa", _SI_NO),
     "transicion": ("Transición de tinta al bloquear", _SI_NO), "monitor": ("Monitor del reloj", None)}

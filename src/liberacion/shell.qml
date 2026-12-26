@@ -206,6 +206,7 @@ ShellRoot {
                     e.fondo = Qt.binding(() => root.cfg.fondo ? "file://" + root.cfg.fondo : ""); e.estirar = c("estirar", false)
                     e.relleno = c("relleno", "#000000"); e.velo = c("velo", 0.3)
                     e.nombre = Qt.binding(() => root.bankai[0]); e.lectura = Qt.binding(() => root.bankai[1])
+                    if ("aura" in e) e.aura = Qt.binding(() => root.efectos.aura_figura ?? "viva")
                 }
             }
             Loader {
@@ -220,7 +221,7 @@ ShellRoot {
                         espera: root.retenido; t: root.t; acento: root.cfg.acento ?? "#e8919d"; tinta: root.cfg.tinta ?? "#141014"; papel: root.cfg.papel ?? "#f4e8ea"
                         base: root.cfg.base ?? "#1f1a1f"; fondo: root.cfg.fondo ? "file://" + root.cfg.fondo : ""
                         estirar: root.cfg.estirar ?? false; relleno: root.cfg.relleno ?? "#000000"; velo: root.cfg.velo ?? 0.3
-                        nombre: root.bankai[0]; lectura: root.bankai[1]
+                        nombre: root.bankai[0]; lectura: root.bankai[1]; aura: root.efectos.aura_figura ?? "viva"
                     }
                 }
                 Component {

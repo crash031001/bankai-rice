@@ -17,6 +17,7 @@ Item {
     property real velo: 0
     property string nombre: "天鎖斬月"
     property string lectura: "TENSA ZANGETSU"
+    property string aura: "viva"     // viva · quieta · no (aura_figura en efectos.txt)
     property string piezas: "gen"    // carpeta con cadena y ruido
 
     // ---- partitura (segundos) ---- el reposo es en 2.12
@@ -55,7 +56,7 @@ Item {
                 id: caja
                 required property int index
                 readonly property real v: e.frena(e.tramo(e.nombra + index * 0.13, e.nombra + 0.26 + index * 0.13))
-                x: e.width * 0.17 - width / 2 + (1 - v) * 60 * e.u
+                x: e.width * 0.14 - width / 2 + (1 - v) * 60 * e.u
                 y: e.height * 0.5 + (index - e.nombre.length / 2) * e.alto
                 width: 190 * e.u * v; height: e.alto
                 clip: true
@@ -68,7 +69,7 @@ Item {
             }
         }
         Text {
-            x: e.width * 0.17 + 128 * e.u; y: e.height * 0.5 - width / 2
+            x: e.width * 0.14 + 128 * e.u; y: e.height * 0.5 - width / 2
             transformOrigin: Item.TopLeft
             rotation: 90
             text: e.lectura; color: "#ffffff"
@@ -81,7 +82,7 @@ Item {
             Item {
                 required property string modelData
                 required property int index
-                x: e.width * 0.83 - width / 2; y: e.height * 0.46 + (index - 1) * 225 * e.u
+                x: e.width * 0.86 - width / 2; y: e.height * 0.46 + (index - 1) * 225 * e.u
                 width: 260 * e.u; height: 236 * e.u * e.suave(e.tramo(e.invoca, e.invoca + 0.50)); clip: true
                 Text {
                     width: parent.width; horizontalAlignment: Text.AlignHCenter
@@ -123,27 +124,54 @@ Item {
         scale: 1 + 0.02 * Math.min(1, e.temblor * 4)
     }
 
-    // ---- el espadachín ----
+    // ---- Ichigo ---- el dibujo mide 820x520; la cintura, de la que cuelga el abrigo, está en (400, 223)
+    readonly property real k: 1.4 * u
     component Capa: Image {
-        property real vaiven: 0
         anchors.fill: parent
-        sourceSize: Qt.size(Math.round(762 * e.u * 1.2), Math.round(1295 * e.u * 1.2))
+        sourceSize: Qt.size(Math.round(820 * e.k * 1.3), Math.round(520 * e.k * 1.3))
         smooth: true; mipmap: true
-        transform: Rotation { origin.x: 370 * e.u; origin.y: 576 * e.u; angle: vaiven }
+    }
+    component Tela: ShaderEffect {          // el abrigo ondea desde la cintura hacia los jirones
+        property real retraso: 0
+        property real golpeDeAire: 0
+        property var src
+        anchors.fill: parent
+        property real time: e.reloj - retraso
+        property real fuerza: 0.012 + 0.012 * e.ruge + 0.030 * golpeDeAire
+        property real ratio: 820 / 520
+        property real desde: 0.10
+        property real hasta: 0.72
+        property point pivote: Qt.point(400 / 820, 223 / 520)
+        property color tinte: "transparent"
+        fragmentShader: "../../liberacion/viento.frag.qsb"
     }
     component Espadachin: Item {
         id: fig
         property real encendido: 0           // contorno rojo cuando la luna ya no lo recorta
+        property bool conAura: true
         readonly property real latigazo: e.t >= e.golpe ? Math.exp(-(e.t - e.golpe) * 2.4) : 0
-        readonly property real viento: 1.2 + 2.2 * e.ruge
-        width: 762 * e.u; height: 1295.4 * e.u
+        width: 820 * e.k; height: 520 * e.k
         layer.enabled: opacity < 1           // se funde entero, no capa a capa
-        readonly property real v1: Math.sin(e.reloj * 4.6) * viento + latigazo * 9
-        readonly property real v2: Math.sin(e.reloj * 4.6 - 0.7) * viento * 1.25 + latigazo * 12
-        Capa { source: e.piezas + "/figura-forro.svg"; vaiven: fig.v2 }
-        Capa { source: e.piezas + "/figura-cola-aro.svg"; vaiven: fig.v1; opacity: fig.encendido }
+        Image { id: halo; source: e.piezas + "/figura-halo.png"; visible: false; smooth: true }
+        ShaderEffect {
+            anchors.fill: parent
+            visible: fig.conAura && e.aura !== "no" && !e.impacto
+            property real time: e.aura === "viva" ? e.reloj : 3
+            property real power: 0.35 * e.suave(e.tramo(e.invoca, e.golpe)) + 0.65 * e.ruge
+            property real ratio: width / height
+            property real suelo: 0.93
+            property color tono: e.acento
+            property color nucleo: e.papel
+            property var src: halo
+            fragmentShader: "../../liberacion/halo.frag.qsb"
+        }
+        Capa { id: forro; source: e.piezas + "/figura-forro.svg"; visible: false }
+        Capa { id: colaAro; source: e.piezas + "/figura-cola-aro.svg"; visible: false }
+        Capa { id: cola; source: e.piezas + "/figura-cola.svg"; visible: false }
+        Tela { src: forro; retraso: 0.16; golpeDeAire: fig.latigazo }
+        Tela { src: colaAro; golpeDeAire: fig.latigazo; opacity: fig.encendido }
         Capa { source: e.piezas + "/figura-cuerpo-aro.svg"; opacity: fig.encendido }
-        Capa { source: e.piezas + "/figura-cola.svg"; vaiven: fig.v1 }
+        Tela { src: cola; golpeDeAire: fig.latigazo }
         Capa { source: e.piezas + "/figura-cuerpo.svg" }
         Capa { source: e.piezas + "/figura-hoja.svg" }
     }
@@ -152,16 +180,16 @@ Item {
         anchors.fill: parent
         x: Math.sin(e.t * 91) * 6 * e.u * e.temblor
         Espadachin {
-            x: e.width / 2 - width / 2 - Math.pow(e.ido, 2.2) * e.width * 0.9
-            y: -78 * e.u + (1 - e.frena(e.tramo(e.figuraEn, e.figuraEn + 0.7))) * 38 * e.u
+            x: e.width / 2 - 400 * e.k - Math.pow(e.ido, 2.2) * e.width * 0.9
+            y: 88 * e.u + (1 - e.frena(e.tramo(e.figuraEn, e.figuraEn + 0.7))) * 38 * e.u
             encendido: e.eclipse
             opacity: e.suave(e.tramo(e.figuraEn, e.figuraEn + 0.45))
             visible: opacity > 0 && e.ido < 1
-            transform: Scale { origin.x: 381 * e.u; xScale: 1 + 1.8 * e.ido }
+            transform: Scale { origin.x: 400 * e.k; xScale: 1 + 1.8 * e.ido }
         }
         Espadachin {      // la imagen que queda un instante donde ya no está
-            x: e.width / 2 - width / 2 - 26 * e.u * e.tramo(e.paso_, e.paso_ + 0.35); y: -78 * e.u
-            encendido: 1
+            x: e.width / 2 - 400 * e.k - 26 * e.u * e.tramo(e.paso_, e.paso_ + 0.35); y: 88 * e.u
+            encendido: 1; conAura: false
             opacity: 0.42 * (1 - e.frena(e.tramo(e.paso_ + 0.02, e.paso_ + 0.36)))
             visible: e.t >= e.paso_ + 0.02 && e.t < e.paso_ + 0.36
         }

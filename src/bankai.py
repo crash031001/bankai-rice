@@ -57,9 +57,9 @@ def dibujar(c, destino):
     d.polygon(P([(-10, 772), (610, 262), (610, 272), (-10, 800)]), fill=rgb(ac))
     d.polygon(P([(-10, 778), (610, 263), (-10, 792)]), fill=(255, 255, 255, 255))
 
-    # espadachín de espaldas (mismo dibujo que la animación)
+    # el ronin (mismo dibujo que la animación)
     tmp = destino.with_suffix(".figura.png")
-    figura.png(tmp, W * S, ac, papel)
+    figura.png(tmp, W * S, ac, papel, corre=42)          # que la cara no pise el título
     with Image.open(tmp) as f:
         im.alpha_composite(f.convert("RGBA"))
     tmp.unlink()

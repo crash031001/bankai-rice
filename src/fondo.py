@@ -52,6 +52,18 @@ def _sello(l, c, x, y, letra, lado=78):
     l.capa(pinta)
 
 
+def _ronin(c, l, x, pies, alto):
+    """El ronin del tema, lejano, recortado contra la luna. x: su centro; pies: dónde pisa."""
+    import io, subprocess
+    import figura
+    k = alto * S / 668                     # la figura mide 668 de sus 1020 unidades
+    dibujo = figura.svg(c["acento"], _mezcla(c["acento"], c["texto"], .55), roca=False)
+    png = subprocess.run(["rsvg-convert", "-h", str(round(1020 * k))], input=dibujo.encode(), capture_output=True, check=True).stdout
+    with Image.open(io.BytesIO(png)) as f:
+        f = f.convert("RGBA")
+        l.im.alpha_composite(f, (round(x * S - 300 * k), round(pies * S - 890 * k)))
+
+
 def luna(c, l):
     fondo, acento, papel = borde(c), c["acento"], c["texto"]
     cx, cy, r = 900, 520, 260
@@ -73,6 +85,7 @@ def luna(c, l):
         l.capa(lambda d, k: d.rectangle([-200 * k, y * k, (W + 200) * k, (y + alto) * k], fill=l.rgb(fondo, alfa)), 70, 4)
 
     monte([(0, 1010), (330, 880), (620, 960), (1050, 700), (1430, 930), (1850, 850), (2200, 960), (2560, 870)], _mezcla(fondo, papel, .17))
+    _ronin(c, l, 1066, 709, 250)
     niebla(930, 160, 170)
     monte([(0, 1150), (260, 1040), (700, 1180), (1280, 1030), (1700, 1150), (2100, 1010), (2560, 1130)], _mezcla(fondo, papel, .09))
     niebla(1110, 160, 185)

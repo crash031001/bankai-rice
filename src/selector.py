@@ -22,6 +22,8 @@ ESTILOS = {"minimo": T("Mínima: corta y sobria", "Minimal: short and quiet"),
 AURAS = {"quieta": T("Quieta: se dibuja una vez y no gasta", "Still: drawn once, no cost"),
          "viva": T("Viva: se mueve mientras el escritorio está despejado", "Moving: while the desktop is clear"),
          "no": T("Sin aura", "No aura")}
+AURAS_FIGURA = {"viva": T("Viva: arde detrás de la figura", "Moving: burns behind the figure"),
+                "quieta": T("Quieta: un halo que no se mueve", "Still: a halo that does not move"), "no": T("Sin aura", "No aura")}
 VALORES = {"templo": T("Templo", "Temple"), "taiko": "Taiko", "acero": T("Acero", "Steel"), "no": T("Sin sonido", "No sound"),
            "normal": "Normal", "lenta": T("Lenta", "Slow"), "rapida": T("Rápida", "Fast")}
 
@@ -214,6 +216,7 @@ class Ventana(Gtk.ApplicationWindow):
         self.anima.append(fila)
         self.desplegable(self.anima, T("Velocidad", "Speed"), "velocidad", {k: VALORES[k] for k in J.AJUSTES["velocidad"][1]})
         self.desplegable(self.anima, T("Sonido", "Sound"), "sonido", {k: VALORES[k] for k in J.AJUSTES["sonido"][1]})
+        self.desplegable(self.anima, T("Aura del espadachín (versión clásica)", "Swordsman's aura (classic version)"), "aura_figura", AURAS_FIGURA)
         self.anima.append(texto(T("Nombre de tu Bankai", "Your Bankai's name"), True))
         self.anima.append(texto(T("Kanji (hasta 12) y su lectura. Vacío: el del paquete.", "Kanji (up to 12) and its reading. Empty: the pack's own.")))
         fila = Gtk.Box(spacing=8)

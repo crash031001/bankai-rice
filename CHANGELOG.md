@@ -3,6 +3,20 @@
 This project follows [Semantic Versioning](https://semver.org/) ·
 Este proyecto sigue [versionado semántico](https://semver.org/lang/es/).
 
+## [Unreleased]
+
+### Added · Añadido
+- The swordsman of the classic animations has an aura: moving, still or off (`aura_figura`).
+  El espadachín de las animaciones clásicas tiene aura: viva, quieta o sin ella (`aura_figura`).
+- Illustration guide (`docs/GUIA-SILUETAS.md`), tracing tool (`herramientas/`) and `AGENTS.md`.
+  Guía de ilustración (`docs/GUIA-SILUETAS.md`), herramienta de calco (`herramientas/`) y `AGENTS.md`.
+
+### Changed · Cambiado
+- New figures: a ronin in the main theme and Ichigo in Tensa Zangetsu. Cloth now waves in the wind.
+  Figuras nuevas: un ronin en el tema principal e Ichigo en Tensa Zangetsu. La ropa ondea con el viento.
+- New scenery: a hill of susuki grass, and the ronin on the summit of the `luna` lock background.
+  Escenario nuevo: una loma de hierba susuki, y el ronin en la cumbre del fondo de bloqueo `luna`.
+
 ## [1.3.0] - 2026-12-26
 
 ### Added · Añadido

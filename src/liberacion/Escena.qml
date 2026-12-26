@@ -17,6 +17,7 @@ Item {
     property real velo: 0
     property string nombre: "夜桜一閃"
     property string lectura: "YOZAKURA ISSEN"
+    property string aura: "viva"         // viva · quieta · no (aura_figura en efectos.txt)
 
     // ---- etiquetas de la línea de tiempo (segundos) ----
     readonly property real aparece: 0.45     // surge la figura contra la luna
@@ -143,10 +144,33 @@ Item {
                 fragmentShader: "aura.frag.qsb"
             }
 
-            // el espadachín
+            // el suelo: llega de lado a lado, y la hierba se dobla con el mismo viento
+            Image {
+                id: suelo
+                width: Math.max(2200 * e.u * 0.86, e.width * 1.06); height: 1020 * e.u * 0.86
+                sourceSize: Qt.size(Math.round(2200 * e.u * 0.86), Math.round(height))
+                source: "figura-suelo.svg"; fillMode: Image.Stretch
+                visible: false; smooth: true; mipmap: true
+            }
+            ShaderEffect {
+                width: suelo.width; height: suelo.height
+                x: (e.width - width) / 2; y: figura.y
+                opacity: figura.opacity
+                property real time: e.t + e.espera
+                property real fuerza: 0.0035 + 0.0075 * e.suelto
+                property real ratio: width / height
+                property real desde: 1.10
+                property real hasta: 1.24
+                property point pivote: Qt.point(0.5, 2.02)      // bajo tierra: solo se mueven las puntas
+                property color tinte: "transparent"
+                property var src: suelo
+                fragmentShader: "viento.frag.qsb"
+            }
+
+            // el ronin
             Item {
                 id: figura
-                width: 600 * e.u * 0.86; height: 1020 * e.u * 0.86
+                width: 900 * e.u * 0.86; height: 1020 * e.u * 0.86
                 x: (e.width - width) / 2
                 y: e.height - height + (1 - e.frena(e.tramo(e.aparece, e.aparece + 0.8))) * 45 * e.u
                 opacity: e.suave(e.tramo(e.aparece, e.aparece + 0.55))
@@ -157,15 +181,36 @@ Item {
                     sourceSize: Qt.size(Math.round(width * 1.3), Math.round(height * 1.3))
                     smooth: true; mipmap: true
                 }
-                Capa {
-                    source: "figura-cola.svg"
-                    transform: Rotation { origin.x: 280 * figura.width / 600; origin.y: 610 * figura.height / 1020
-                        angle: Math.sin((e.t + e.espera) * 5.2) * figura.viento + figura.latigazo * 10 }
+                Image { id: halo; source: "figura-halo.png"; visible: false; smooth: true }
+                ShaderEffect {
+                    anchors.fill: parent
+                    visible: e.aura !== "no" && !e.impacto
+                    property real time: e.aura === "viva" ? e.t + e.espera : 3
+                    property real power: 0.55 * e.suave(e.tramo(e.aparece + 0.3, e.golpe)) + 0.45 * e.suelto
+                    property real ratio: width / height
+                    property real suelo: 0.90
+                    property color tono: e.papel
+                    property color nucleo: "#ffffff"
+                    property var src: halo
+                    fragmentShader: "halo.frag.qsb"
                 }
-                Capa { source: "figura-cuerpo.svg" }
+                Capa { source: "figura-pies.svg" }
+                Capa { id: ropa; source: "figura-cuerpo.svg"; visible: false }
+                ShaderEffect {          // el kimono ondea de rodilla para abajo; torso, manos y espada no se mueven
+                    anchors.fill: parent
+                    property real time: e.t + e.espera
+                    property real fuerza: 0.0030 + 0.0045 * e.suelto + 0.010 * figura.latigazo
+                    property real ratio: width / height
+                    property real desde: 1.60
+                    property real hasta: 1.90
+                    property point pivote: Qt.point(0.46, -1.0)
+                    property color tinte: "transparent"
+                    property var src: ropa
+                    fragmentShader: "viento.frag.qsb"
+                }
                 Capa {
                     source: "figura-pelo.svg"
-                    transform: Rotation { origin.x: 300 * figura.width / 600; origin.y: 396 * figura.height / 1020
+                    transform: Rotation { origin.x: 412 * figura.width / 900; origin.y: 264 * figura.height / 1020
                         angle: Math.sin((e.t + e.espera) * 6.1 + 1) * figura.viento + figura.latigazo * 13 }
                 }
             }

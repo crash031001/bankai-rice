@@ -28,8 +28,8 @@ See · Mira `src/bankai/tensa-zangetsu/`.
   `src/bankai/`, with `EscenaMinima.qml` (`minimo`, short) and `Escena.qml` (`clasico`, extended) (`t` in seconds; it must rest cleanly at `pausa`, be fully
   transparent at `fin`), `Reloj.qml` (needs `fecha`, `tema`, `iconos`, `zona`, `pulsado()`, `mecer()`,
   `respirar()`; nothing may animate at rest), `Espacio.qml` (`letra`, `fuente`, `tema`, `ir()`, `fin()`) and `piezas.py` (`crear`, optional `PARTITURAS`, `aviso`, `fondo`, `ilustrar`). It is reviewed before merging · Se revisa antes de aceptarlo.
-- Original art only: no screenshots, logos or audio from the anime ·
-  Solo arte original: sin capturas, logos ni audio del anime.
+- No screenshots, logos or audio from the anime. Silhouettes are traced and credited (`docs/GUIA-SILUETAS.md`) ·
+  Sin capturas, logos ni audio del anime. Las siluetas se calcan y se acreditan: `docs/GUIA-SILUETAS.md`.
 
-If you edit `aura.frag`, rebuild it · Si editas `aura.frag`, recompílalo:
+If you edit a `.frag`, rebuild it · Si editas un `.frag`, recompílalo:
 `/usr/lib/qt6/bin/qsb --qt6 -o aura.frag.qsb aura.frag`

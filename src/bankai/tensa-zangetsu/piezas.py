@@ -1,8 +1,9 @@
 """Piezas de Tensa Zangetsu: humo, eslabones, espadachín, sonido, fondo de bloqueo e imagen de la terminal."""
-import math, random, tempfile
+import json, math, random, tempfile
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
+import figura            # de src/: el halo del aura
 
 
 def _nube(n, semilla, caida):
@@ -56,10 +57,11 @@ def crear(carpeta, c):
     for n in (0, 1):
         eslabon(carpeta / f"eslabon-{n}.png", n, c["tinta"], c["papel"], c["acento"])
     noche = "#" + "".join(f"{int(int(c['tinta'][i:i + 2], 16) * .45):02x}" for i in (1, 3, 5))     # el mismo negro de las llamas
-    for capa in ("forro", "cola", "cuerpo", "hoja"):
-        (carpeta / f"figura-{capa}.svg").write_text(_figura(noche, c["papel"], c["acento"], (capa,)))
+    for capa in CAPAS:
+        (carpeta / f"figura-{capa}.svg").write_text(_figura(noche, c["acento"], (capa,)))
         if capa in ("cola", "cuerpo"):
-            (carpeta / f"figura-{capa}-aro.svg").write_text(_figura(noche, c["papel"], c["acento"], (capa,), aro=True))
+            (carpeta / f"figura-{capa}-aro.svg").write_text(_figura(noche, c["acento"], (capa,), aro=True))
+    figura.halo(_figura(noche, c["acento"], ("cola", "cuerpo")), carpeta / "figura-halo.png")
 
 
 # ---------- sonido ----------
@@ -304,52 +306,23 @@ def fondo(c, l, borde):
 
 
 # ---------- ilustración de la terminal ----------
-def _figura(tinta, papel, acento, capas=("forro", "cola", "cuerpo", "hoja"), aro=False):
-    """Espadachín a contraluz (dibujo original): abrigo largo rasgado y una hoja negra, fina y muy larga. 600x1020.
-    capas: las que mueve la animación por separado. aro: solo su contorno encendido, para ir detrás."""
-    def p(d, relleno=tinta, trazo="none", ancho=0):
-        if aro:
-            relleno, trazo, ancho = ("none" if relleno == "none" else "url(#g)"), "url(#g)", ancho + 5
-        return f'<path d="{d}" fill="{relleno}" stroke="{trazo}" stroke-width="{ancho}" stroke-linejoin="round" stroke-linecap="round"/>'
-    # hacia los pies el contorno se apaga: ahí ya es humo
-    luz = "" if not aro else (f'<defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" y1="500" x2="0" y2="592">'
-                              f'<stop offset="0" stop-color="{acento}"/><stop offset="1" stop-color="{acento}" stop-opacity="0"/></linearGradient></defs>')
-    s = {"forro": [
-        # el forro del abrigo asoma por detrás
-        p("M284 452 C250 492 214 520 160 532 C176 540 190 542 204 541 C186 560 164 572 138 580 C172 586 204 578 230 562 "
-          "C224 584 212 600 196 614 C236 606 264 580 284 540 Z", acento),
-    ], "cola": [
-        # faldones: tres jirones al viento
-        p("M282 446 C252 480 212 506 150 516 C170 524 186 527 200 526 C178 548 150 560 118 564 C156 574 196 566 226 548 "
-          "C218 574 200 594 176 608 C222 602 258 576 280 538 C280 566 274 592 262 618 C290 596 306 560 310 500 L308 446 Z"),
-    ], "cuerpo": [
-        # piernas, abiertas y firmes
-        p("M280 456 L324 456 C330 500 340 552 352 612 L356 640 L326 640 C322 596 314 554 304 516 C298 556 288 600 280 640 L250 640 "
-          "C258 580 270 516 280 456 Z"),
-        p("M318 450 C336 484 346 530 344 582 C352 570 356 556 357 542 C366 566 368 588 364 610 C380 566 370 496 330 444 Z"),
-        # torso ceñido, hombros y cuello alto
-        p("M284 372 C268 376 256 382 250 392 C254 416 264 436 278 462 L328 462 C336 436 344 414 350 392 C344 382 334 376 318 372 "
-          "L314 354 L288 354 Z"),
-        # brazo izquierdo, suelto
-        p("M252 388 C240 406 232 432 230 458 C227 472 224 484 220 494 L232 500 C240 484 250 462 256 440 C262 424 266 410 266 398 Z"),
-        # brazo de la espada, separado del cuerpo
-        p("M346 386 C362 400 374 422 382 446 C388 458 394 466 401 473 L391 484 C378 474 366 460 358 446 C348 430 340 414 336 402 Z"),
-        # cabeza y pelo corto revuelto
-        p("M301 304 C316 304 325 315 324 331 C323 346 316 358 304 361 C291 359 281 347 280 331 C279 315 288 304 301 304 Z"),
-        p("M283 356 C277 350 273 343 272 335 C266 337 259 337 252 334 C260 331 265 327 268 321 C262 321 256 319 251 314 C260 314 267 311 272 306 "
-          "C268 303 265 299 263 293 C271 298 279 299 286 296 C286 291 285 286 282 280 C291 284 297 289 301 295 C305 290 311 287 319 286 "
-          "C315 291 314 295 315 299 C322 299 329 302 335 308 C329 308 326 309 324 312 C330 317 333 324 334 332 C330 329 327 328 325 329 "
-          "C327 339 325 348 320 356 C308 361 294 361 283 356 Z"),
-    ], "hoja": [
-        # hoja: negra contra la luna; fuera de ella solo se le ve el filo
-        p("M386 468 L395 461 L402 470 L393 477 Z"),
-        p("M382 463 L406 482", "none", tinta, 7),
-        p("M396 473 C438 534 486 604 531 676 C541 692 547 706 550 722 C538 712 528 700 519 686 C474 612 430 546 389 481 Z"),
-        p("M399 477 C440 537 488 606 533 678 C542 693 547 707 550 722", "none", acento, 2.4),
-        # la luna le perfila el brazo de la espada
-        p("M344 385 C361 399 374 421 382 445 C387 456 393 464 399 471", "none", acento, 2),
-    ]}
-    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 1020">{luz}{"".join(x for k in capas for x in s[k])}</svg>'
+CAPAS = ("forro", "cola", "cuerpo", "hoja")
+
+
+def _figura(tinta, acento, capas=CAPAS, aro=False, marco="-60 -40 820 520", sitio=""):
+    """Ichigo en Bankai, de espaldas, a contraluz (silueta en ichigo.json; ver docs/GUIA-SILUETAS.md).
+    capas: las que la animación mueve por separado. aro: solo su contorno encendido, para ir detrás."""
+    d = json.loads((Path(__file__).resolve().parent / "ichigo.json").read_text())["capas"]
+    borde = ' stroke="url(#r)" stroke-width="3.4" stroke-linejoin="round"' if aro else ""
+    p = lambda capa, relleno, extra="": f'<path fill-rule="evenodd" d="{d[capa]}" fill="{relleno}"{extra}/>'
+    s = {"forro": p("forro", acento, ' transform="translate(-5 9)"'),      # asoma entre los jirones
+         "cola": p("cola", "url(#r)" if aro else tinta, borde),
+         "cuerpo": p("cuerpo", "url(#r)" if aro else tinta, borde),
+         "hoja": f'<path d="M165 229 L163 227.2 L42.5 345.5 L44 346 Z" fill="{acento}"/>'}
+    # el contorno se apaga hacia los pies: ahí ya es humo
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{marco}"><defs><linearGradient id="r" gradientUnits="userSpaceOnUse" '
+            f'x1="0" y1="250" x2="0" y2="400"><stop offset="0" stop-color="{acento}"/><stop offset="1" stop-color="{acento}" stop-opacity="0"/>'
+            f'</linearGradient></defs><g transform="{sitio}">{"".join(s[k] for k in capas)}</g></svg>')
 
 
 def ilustrar(c, destino):
@@ -376,10 +349,12 @@ def ilustrar(c, destino):
     im = Image.fromarray(np.dstack([np.clip(col, 0, 255), alfa * 255]).astype("uint8"), "RGBA")
     # la figura
     tmp = Path(destino).with_suffix(".figura.png")
+    donde = {"marco": "0 0 600 1020", "sitio": "translate(8 263) scale(.86)"}
     try:
-        subprocess.run(["rsvg-convert", "-w", str(W * S), "-o", str(tmp)], input=_figura(noche, papel, rojo).encode(), check=True)
-        with Image.open(tmp) as f:
-            im.alpha_composite(f.convert("RGBA"))
+        for dibujo in (_figura(noche, rojo, ("cola",), aro=True, **donde), _figura(noche, rojo, **donde)):
+            subprocess.run(["rsvg-convert", "-w", str(W * S), "-o", str(tmp)], input=dibujo.encode(), check=True)
+            with Image.open(tmp) as f:
+                im.alpha_composite(f.convert("RGBA"))
     finally:
         tmp.unlink(missing_ok=True)
     # la cadena de la que cuelga la luna y el eslabón que se soltó

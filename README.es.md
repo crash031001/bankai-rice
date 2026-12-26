@@ -100,6 +100,7 @@ bloqueo y efectos. La ventana sale en español o inglés, según tu sistema.
 | `velocidad` | `lenta`, `normal`, `rapida` |
 | `sonido` | `templo`, `taiko`, `acero`, `no` (las variantes son del estilo clásico) |
 | `aura_reloj` (reloj de Tensa Zangetsu) | `quieta` (no gasta), `viva` (se mueve con el escritorio despejado), `no` |
+| `aura_figura` (espadachín de la animación clásica) | `viva` (arde), `quieta` (no se mueve), `no` |
 | `animacion`, `estela`, `viento`, `kanji`, `aura`, `transicion` | `si`, `no` |
 | `monitor` | p. ej. `DP-1`; vacío = pantalla del portátil |
 

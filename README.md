@@ -32,7 +32,7 @@ turn it on for the whole look, turn it off and your desktop goes back to how it 
   ![bar designs](docs/img/bar-designs.png)
 
 - Kanji workspace numbers, *shōji* window gaps, soft animations, window aura, Kitty sword-trail
-  cursor, a fastfetch with original artwork, a *fūrin* notification chime and an optional boot splash.
+  cursor, a fastfetch with its own artwork, a *fūrin* notification chime and an optional boot splash.
 
 ## Requirements
 
@@ -100,6 +100,7 @@ Prefer files or the terminal? Everything lives in `~/.config/bankai-rice/`, and
 | `velocidad` | `lenta`, `normal`, `rapida` |
 | `sonido` | `templo`, `taiko`, `acero`, `no` (the variants apply to the classic style) |
 | `aura_reloj` (Tensa Zangetsu's clock) | `quieta` (still, no cost), `viva` (moves while the desktop is clear), `no` |
+| `aura_figura` (swordsman, classic animation) | `viva` (burns), `quieta` (still), `no` |
 | `animacion`, `estela`, `viento`, `kanji`, `aura`, `transicion` | `si`, `no` |
 | `monitor` | e.g. `DP-1`; empty = laptop panel |
 
