@@ -14,12 +14,44 @@ FUNCION = H / ".config/fish/functions/fastfetch.fish"
 MARCA = "# Bankai Rice"
 
 
-def ilustrar(c):
-    """c = colores ya resueltos."""
-    bankai.dibujar(c, IMAGEN)
+def ilustrar(c, propia=None):
+    """c = colores ya resueltos. propia: el dibujante del paquete, si trae."""
+    (propia or bankai.dibujar)(c, IMAGEN)
 
 
-def modulos():
+def modulos_sobrios(p):
+    """Para paquetes con ilustración propia: sin placas ni flechas, la jerarquía la dan el aire y el color."""
+    def capitulo(nombre):
+        return {"type": "custom", "format": f"{{#{p['terminal']['color']}}}╱{{#0}} {{#1}}{nombre}{{#0}}"}
+    def dato(tipo, nombre, **mas):
+        return {"type": tipo, "key": f"  {nombre}", **mas}
+    pct = {"percent": {"type": ["num"]}}
+    return [
+        "break", "break",
+        {"type": "title", "format": f"{{#1}}{p['nombre']}{{#0}}{{#90}}   {{user-name}} en {{host-name}}"},
+        {"type": "custom", "format": "{#90}" + p["terminal"]["lema"] + "{#0}"},
+        "break", "break",
+        capitulo("sistema"),
+        dato("os", "distro", format="{pretty-name}"), dato("kernel", "kernel", format="{release}"),
+        dato("packages", "paquetes"), dato("uptime", "encendido"),
+        "break",
+        capitulo("entorno"),
+        dato("wm", "ventanas", format="{pretty-name} {version}"), dato("terminal", "terminal", format="{pretty-name}"),
+        dato("shell", "shell", format="{pretty-name} {version}"),
+        "break",
+        capitulo("poder"),
+        dato("cpu", "cpu", format="{name}"), dato("gpu", "gpu", format="{name}", hideType="integrated"),
+        dato("memory", "memoria", format="{used} de {total}  {percentage}", **pct),
+        dato("disk", "disco", folders="/", format="{size-used} de {size-total}  {size-percentage}", **pct),
+        dato("battery", "batería", format="{capacity}", **pct),
+        "break", "break",
+        {"type": "colors", "symbol": "square", "paddingLeft": 2},
+    ]
+
+
+def modulos(p):
+    if p["terminal"].get("sobrio"):
+        return modulos_sobrios(p)
     def capitulo(numero, nombre):
         return {"type": "custom", "format": f"{{#1;30;43}} {numero} {{#0}}{{#1}} {nombre} {{#0}}{{#33}}" + "━" * (30 - len(nombre)) + "╱╱╱{#0}"}
     def dato(tipo, nombre, **mas):
@@ -29,7 +61,7 @@ def modulos():
     return [
         "break",
         {"type": "title", "format": "{#1;33}卍解{#0}{#90}  ╱╱  {#0}{#1}{user-name}{#0}{#90} @ {#0}{host-name}"},
-        {"type": "custom", "format": "{#90}「 tu espada está lista 」{#0}"},
+        {"type": "custom", "format": "{#90}「 " + p["terminal"]["lema"] + " 」{#0}"},
         *aire,
         capitulo("壱", "SISTEMA"),
         dato("os", "DISTRO", format="{pretty-name}"),
@@ -53,17 +85,18 @@ def modulos():
     ]
 
 
-def configs():
+def configs(p):
     comun = {
-        "display": {"separator": "  ", "key": {"width": 17}, "color": {"keys": "yellow", "output": "default"},
+        "display": {"separator": "  ", "key": {"width": 17}, "color": {"keys": p["terminal"]["color"] if not p["terminal"].get("sobrio") else "90", "output": "default"},
                     "bar": {"char": {"elapsed": "▰", "total": "▱"}, "border": {"left": "", "right": ""},
                             "color": {"elapsed": "yellow", "total": "90"}, "width": 10}},
-        "modules": modulos(),
+        "modules": modulos(p),
     }
     imagen = {"logo": {"type": "kitty-direct", "source": str(IMAGEN), "width": 44, "height": 35,
                        "padding": {"top": 1, "left": 2, "right": 4}}, **comun}
-    katana = "\n".join(["                ╱╱", "              ╱╱", "    卍      ╱╱", "    解    ╱╱", "        ╱╱", "    ━━╳╳━━", "    ▞▞", "  ▞▞"])
-    texto = {"logo": {"type": "data", "source": katana, "color": {"1": "yellow"},
+    a, b = ("卍", "解") if not p["terminal"].get("sobrio") else (p["nombre"][:1], p["nombre"][-1:])
+    katana = "\n".join(["                ╱╱", "              ╱╱", f"    {a}      ╱╱", f"    {b}    ╱╱", "        ╱╱", "    ━━╳╳━━", "    ▞▞", "  ▞▞"])
+    texto = {"logo": {"type": "data", "source": katana, "color": {"1": p["terminal"]["color"]},
                       "padding": {"top": 2, "left": 2, "right": 4}}, **comun}
     DIR.mkdir(parents=True, exist_ok=True)
     for ruta, cfg in ((CONFIG, imagen), (TEXTO, texto)):

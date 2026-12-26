@@ -152,6 +152,12 @@ python3 tema.py paquete tensa-zangetsu   # cambiar
 | `yozakura-issen` 夜桜一閃 | Original: cerezos de noche, tinta y un solo tajo |
 | `tensa-zangetsu` 天鎖斬月 | Ichigo Kurosaki: cadena, luna negra y Getsuga ([video](docs/video/tensa-zangetsu.mp4)) |
 
+![Tensa Zangetsu: imagen de la terminal, reloj y barra](docs/img/tensa-zangetsu-desktop.png)
+
+Tensa Zangetsu trae además sus propias piezas de escritorio: una luna negra que cuelga de una cadena y
+cuyo filo rojo se llena con los minutos (clic: calendario y un pequeño Getsuga), una marca para la
+barra partida de un tajo y una imagen de terminal sin marco, sobre el fondo de tu propia terminal.
+
 Cada paquete se comprueba antes de tocar nada; si el cambio falla o se corta, sigues con el anterior.
 Tus colores, nombre y fondo se guardan por separado en cada uno. La animación de Tensa Zangetsu tiene
 un destello claro muy breve; con `animacion = no` en `efectos.txt` se apagan las animaciones.

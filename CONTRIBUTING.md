@@ -17,14 +17,16 @@ Todo cambio debe poder deshacerse: lo que `activar` modifique, `desactivar` lo t
 ## Bankai packs · Paquetes de Bankai
 
 A pack is a folder with a `paquete.json` · Un paquete es una carpeta con un `paquete.json`:
-`formato` (1), `nombre`, `lectura`, `descripcion`, `colores`, `fondo`, `ventanas`, `animacion`.
+`formato` (1), `nombre`, `lectura`, `descripcion`, `colores`, `fondo`, `ventanas`, `animacion`,
+`barra` (1–5 `{texto, color}`), `terminal` (`lema`, `color`, `sobrio`), `reloj`.
 See · Mira `src/bankai/tensa-zangetsu/`.
 
 - **Your own, data only · Propio, solo datos:** `~/.config/bankai-rice/paquetes/my-pack/paquete.json`.
   Code is never run from there · Nunca se ejecuta código de ahí.
 - **Included in the project, may have code · Incluido en el proyecto, puede llevar código:**
   `src/bankai/`, with `Escena.qml` (`t` in seconds; it must rest cleanly at `pausa`, be fully
-  transparent at `fin`) and `piezas.py`. It is reviewed before merging · Se revisa antes de aceptarlo.
+  transparent at `fin`), `Reloj.qml` (needs `fecha`, `tema`, `iconos`, `zona`, `pulsado()`, `mecer()`,
+  `respirar()`; nothing may animate at rest) and `piezas.py` (`crear`, optional `partitura`, `fondo`, `ilustrar`). It is reviewed before merging · Se revisa antes de aceptarlo.
 - Original art only: no screenshots, logos or audio from the anime ·
   Solo arte original: sin capturas, logos ni audio del anime.
 

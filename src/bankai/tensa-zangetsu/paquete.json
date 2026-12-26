@@ -21,7 +21,7 @@
     "dol_carpetas": "#b8323a",
     "term_seleccion": "#4a1f25",
     "ansi_negro": "#1a1a1f",
-    "ansi_negro_claro": "#77706c",
+    "ansi_negro_claro": "#867e79",
     "ansi_rojo": "#e6474c",
     "ansi_rojo_claro": "#ff7a72",
     "ansi_verde": "#94a583",
@@ -38,5 +38,12 @@
     "ansi_blanco_claro": "#f5f0e7"
   },
   "ventanas": { "redondeo": 0, "hueco": 5, "margen": 12, "borde": 1, "ritmo": 3 },
+  "reloj": true,
+  "barra": [
+    { "texto": "天 鎖", "color": "on_surface" },
+    { "texto": "╱", "color": "primary" },
+    { "texto": "斬 月", "color": "on_surface" }
+  ],
+  "terminal": { "lema": "un solo tajo", "color": "red", "sobrio": true },
   "animacion": { "pausa": 1.10, "corte": 1.62, "fin": 2.50 }
 }

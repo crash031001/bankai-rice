@@ -20,8 +20,12 @@ ShellRoot {
         path: Quickshell.shellDir + "/../liberacion/config.json"
         watchChanges: true
         onFileChanged: reload()
-        onLoaded: { try { const c = JSON.parse(text()); root.tema = { acento: c.acento, fondo: c.base, texto: c.papel } } catch (x) {} }
+        onLoaded: { try { const c = JSON.parse(text()); root.tema = { acento: c.acento, fondo: c.base, texto: c.papel }; root.propio = c.reloj ?? "" } catch (x) {} }
     }
+
+    property string propio: ""      // paquete que trae su reloj; si no carga, se usa la tira de siempre
+    property string roto: ""
+    readonly property bool conPropio: propio !== "" && propio !== roto
 
     // Iconos de la tira: uno por línea, hasta cuatro. Se actualizan al guardar.
     property var iconos: ["cafe", "musica", "codigo"]
@@ -55,10 +59,22 @@ ShellRoot {
             implicitWidth: 340
             implicitHeight: 600     // sitio para que caigan los pétalos
             color: "transparent"
-            mask: Region { item: reloj_tira.zona }   // solo la tira recibe clics
+            mask: Region { item: root.conPropio && suyo.item ? suyo.item.zona : reloj_tira.zona }   // solo el reloj recibe clics
+
+            Loader {
+                id: suyo
+                active: root.conPropio
+                source: active ? "file://" + Quickshell.shellDir + "/../bankai/" + root.propio + "/Reloj.qml" : ""
+                onStatusChanged: if (status === Loader.Error) { const id = root.propio; Qt.callLater(() => root.roto = id) }
+                onLoaded: {
+                    item.fecha = Qt.binding(() => reloj.date); item.iconos = Qt.binding(() => root.iconos)
+                }
+                Binding { target: suyo.item; property: "tema"; value: root.tema; when: suyo.item !== null }
+                Connections { target: suyo.item; ignoreUnknownSignals: true; function onPulsado() { if (efectos.viento) suyo.item.mecer() } }
+            }
 
             Reloj {
-                id: reloj_tira; fecha: reloj.date; tema: root.tema; iconos: root.iconos
+                id: reloj_tira; visible: !root.conPropio; fecha: reloj.date; tema: root.tema; iconos: root.iconos
                 onPulsado: if (efectos.viento) { mecer(); panel.soltar(3) }
             }
 
@@ -87,7 +103,7 @@ ShellRoot {
             Timer {
                 running: efectos.viento; repeat: true
                 interval: 30000
-                onTriggered: { panel.soltar(1); interval = 22000 + Math.random() * 25000 }
+                onTriggered: { if (root.conPropio && suyo.item) suyo.item.respirar(); else panel.soltar(1); interval = 22000 + Math.random() * 25000 }
             }
         }
     }

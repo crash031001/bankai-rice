@@ -12,6 +12,9 @@ Este proyecto sigue [versionado semántico](https://semver.org/lang/es/).
   animación. Se cambian con "Bankai Rice Selector" o `tema.py paquete NOMBRE`.
 - First pack: Tensa Zangetsu (天鎖斬月). The original theme is now the pack `yozakura-issen`.
   Primer paquete: Tensa Zangetsu (天鎖斬月). El tema original pasa a ser el paquete `yozakura-issen`.
+- Packs can bring their own desktop clock, bar mark and terminal art. Tensa Zangetsu has all three.
+  Los paquetes pueden traer su reloj, su marca para la barra y su imagen de terminal. Tensa Zangetsu
+  trae los tres.
 - Safe switching: packs are checked and rehearsed first, a failed or interrupted switch is undone,
   and your own tweaks are kept separately for each pack.
   Cambio seguro: se comprueba y ensaya antes, un cambio fallido o cortado se deshace, y tus retoques

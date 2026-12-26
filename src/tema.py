@@ -174,6 +174,8 @@ def preparar_liberacion(c, bloqueo_info):
         (d / f"figura-{parte}.svg").write_text(figura.svg(c["acento"], papel, parte=parte))
     trazo.crear(d, c["acento"], papel)
     cfg = {"acento": c["acento"], "tinta": mezcla(c["fondo"], "#000000", .35), "papel": papel, "base": c["fondo"], **bloqueo_info}
+    if PAQUETE["reloj"]:
+        cfg["reloj"] = PAQUETE["id"]
     if PAQUETE["animacion"]:
         cfg["propia"] = {"id": PAQUETE["id"], **PAQUETE["animacion"]}
         preparar_piezas(PAQUETE, cfg)
@@ -234,7 +236,11 @@ def aplicar_paleta():
     dolphin.aplicar(c)
     escribir_paleta(c)
     if shutil.which("fastfetch"):
-        ff.ilustrar(c)
+        ff.configs(PAQUETE)
+        ff.ilustrar(c, getattr(paquetes.piezas(PAQUETE), "ilustrar", None))
+    centro = re.findall(r"""['"]([^'"]+)['"]""", get(f"bar.{barra()}.center") or "")
+    if centro and all(w.startswith("bankai") for w in centro):     # si has puesto ahí otra cosa, es tuya
+        cset(f"bar.{barra()}.center", crear_bankai())
     efectos.aplicar(c)
     preparar_liberacion(c, poner_fondo(c))
     JAPON_LUA.write_text(lua_japon(c))
@@ -420,9 +426,13 @@ BANKAI = {
                                        ("bankai4_hoja", "━━━━━━━━━╸", "primary"))},
 }
 
+if PAQUETE["barra"]:      # el diseño que trae el paquete; lo que no es su nombre va más apretado
+    BANKAI["propio"] = {f"bankai_{PAQUETE['id'].replace('-', '_')}_{i}": {"label": x["texto"], "font_family": "Shippori Mincho",
+                        "font_weight": 700, "color": x["color"]} for i, x in enumerate(PAQUETE["barra"])}
+
 def bankai_elegido():
     n = BANKAI_TXT.read_text().strip() if BANKAI_TXT.exists() else "4"
-    return n if n in BANKAI else "4"
+    return n if n in BANKAI else "propio" if "propio" in BANKAI else "4"
 
 def crear_bankai():
     """Crea los widgets del diseño elegido y devuelve el valor para el centro de la barra."""
@@ -495,7 +505,7 @@ def inicializar():
                        "; Incluidos: " + " ".join(ICONOS_RELOJ) + "\n"
                        "; También: un kanji o letra (侍), la ruta de una imagen (~/Imágenes/mi.svg) o \"ninguno\".\n"
                        "cafe\nmusica\ncodigo\n"),
-        ("bankai.txt", "4\n")):
+        ("bankai.txt", "propio\n" if PAQUETE["barra"] else "4\n")):
         if not (CONF / nombre).exists():
             (CONF / nombre).write_text(texto)
     fondo_elegido()
@@ -567,8 +577,6 @@ def activar():
         for p in GTK_INIS:
             ini_poner(p, "gtk-icon-theme-name", ICONOS)
     gs_set("font-name", f"{FUENTE} 10")
-    if shutil.which("fastfetch"):
-        ff.configs()
     aplicar_paleta()
     run("hyprctl", "reload")
     renombrar()
@@ -613,7 +621,7 @@ def desactivar():
 
 def elegir_bankai(n):
     if n not in BANKAI:
-        sys.exit("Elige un diseño entre 1 y 4.")
+        sys.exit("Elige un diseño: " + ", ".join(BANKAI) + ".")
     BANKAI_TXT.write_text(n + "\n")
     if ESTADO.exists():
         cset(f"bar.{barra()}.center", crear_bankai())
@@ -636,6 +644,8 @@ def cambiar_paquete(ident):
             m, c = paquetes.piezas(nuevo), resolver({**BASE, **nuevo["colores"]})
             if m:
                 m.crear(tmp, {"acento": c["acento"], "tinta": c["fondo"], "papel": c["texto"]})
+            if hasattr(m, "ilustrar"):
+                m.ilustrar(c, Path(tmp) / "terminal.png")
             if nuevo["fondo"] == "propio":
                 fondo.dibujar(nuevo["id"], c, Path(tmp) / "fondo.png", m.fondo)
     except Exception as e:

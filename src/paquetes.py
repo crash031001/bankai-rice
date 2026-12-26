@@ -15,7 +15,7 @@ ACTIVO = CONF / "paquete.txt"
 DIARIO = STATE / "cambio.json"             # existe solo mientras se está cambiando
 DE_FABRICA = "yozakura-issen"
 # lo que cada paquete tiene por separado
-ARCHIVOS = ("colores.txt", "bankai-nombre.txt", "fondo-bloqueo.txt")
+ARCHIVOS = ("colores.txt", "bankai-nombre.txt", "fondo-bloqueo.txt", "bankai.txt")
 ID = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
 COLOR = re.compile(r"#[0-9a-fA-F]{6}")
 VENTANAS = {"redondeo": (0, 30, 2), "hueco": (0, 40, 6), "margen": (0, 80, 14), "borde": (0, 10, 1), "ritmo": (1, 10, 4)}
@@ -95,6 +95,18 @@ def leer(ident, claves_color=None):
         for archivo in ("Escena.qml", "piezas.py"):
             if not (d / archivo).is_file():
                 mal(f"falta {archivo}")
+    if p.setdefault("reloj", False) not in (True, False) or p["reloj"] and not (incluido and (d / "Reloj.qml").is_file()):
+        mal("«reloj» solo puede ser true en un paquete incluido que traiga Reloj.qml")
+    b = p.setdefault("barra", None)
+    if b is not None and not (isinstance(b, list) and 1 <= len(b) <= 5 and all(
+            isinstance(x, dict) and isinstance(x.get("texto"), str) and 0 < len(x["texto"]) <= 24 and x["texto"].isprintable()
+            and x.get("color") in ("primary", "secondary", "tertiary", "on_surface", "on_surface_variant") for x in b)):
+        mal("«barra» debe ser de 1 a 5 textos cortos con un color del tema")
+    t = p.setdefault("terminal", {})
+    if not isinstance(t, dict) or t.setdefault("color", "yellow") not in ("red", "green", "yellow", "blue", "magenta", "cyan", "white") \
+            or not isinstance(t.setdefault("lema", "tu espada está lista"), str) or len(t["lema"]) > 40 or not t["lema"].isprintable() or set("{}") & set(t["lema"] + p["nombre"]) \
+            or t.setdefault("sobrio", False) not in (True, False):
+        mal("«terminal» necesita un color ANSI y un lema corto, sin llaves")
     p.update(id=ident, carpeta=d, incluido=incluido)
     return p
 
@@ -178,6 +190,7 @@ def cambiar(nuevo, colores_txt, aplicar):
     escribir(DIARIO, json.dumps(antes, ensure_ascii=False))
     defecto = {"colores.txt": colores_txt,
                "bankai-nombre.txt": f"; Nombre de tu Bankai: kanji en la primera línea, lectura en la segunda.\n{nuevo['nombre']}\n{nuevo['lectura']}\n",
+               "bankai.txt": "propio\n" if nuevo["barra"] else "4\n",
                "fondo-bloqueo.txt": "; Fondo de la pantalla de bloqueo con el tema puesto. Última línea:\n"
                                     "; propio (el del paquete, si trae) · luna · enso · sakura · seleccionado (el de Noctalia) · /ruta/a/tu/imagen\n"
                                     f"{nuevo['fondo']}\n"}

@@ -152,6 +152,12 @@ python3 tema.py paquete tensa-zangetsu   # switch
 | `yozakura-issen` 夜桜一閃 | Original: night blossoms, ink and a single slash |
 | `tensa-zangetsu` 天鎖斬月 | Ichigo Kurosaki: chain, black moon and Getsuga ([video](docs/video/tensa-zangetsu.mp4)) |
 
+![Tensa Zangetsu: terminal art, desktop clock and bar](docs/img/tensa-zangetsu-desktop.png)
+
+Tensa Zangetsu also has its own desktop pieces: a black moon hanging from a chain, whose red edge
+fills with the minutes (click it for the calendar and a small Getsuga); a bar mark cut in two; and
+terminal art with no frame, on your terminal's own background.
+
 A pack is checked before anything changes; if a switch fails or is interrupted, you stay on the
 previous one. Your colors, name and wallpaper are kept separately for each pack. The Tensa Zangetsu
 animation has one brief bright flash; `animacion = no` in `efectos.txt` turns animations off.
