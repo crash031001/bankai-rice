@@ -24,9 +24,9 @@ See · Mira `src/bankai/tensa-zangetsu/`.
 - **Your own, data only · Propio, solo datos:** `~/.config/bankai-rice/paquetes/my-pack/paquete.json`.
   Code is never run from there · Nunca se ejecuta código de ahí.
 - **Included in the project, may have code · Incluido en el proyecto, puede llevar código:**
-  `src/bankai/`, with `Escena.qml` (`t` in seconds; it must rest cleanly at `pausa`, be fully
+  `src/bankai/`, with `EscenaMinima.qml` (`minimo`, short) and `Escena.qml` (`clasico`, extended) (`t` in seconds; it must rest cleanly at `pausa`, be fully
   transparent at `fin`), `Reloj.qml` (needs `fecha`, `tema`, `iconos`, `zona`, `pulsado()`, `mecer()`,
-  `respirar()`; nothing may animate at rest) and `piezas.py` (`crear`, optional `partitura`, `fondo`, `ilustrar`). It is reviewed before merging · Se revisa antes de aceptarlo.
+  `respirar()`; nothing may animate at rest) and `piezas.py` (`crear`, optional `PARTITURAS`, `fondo`, `ilustrar`). It is reviewed before merging · Se revisa antes de aceptarlo.
 - Original art only: no screenshots, logos or audio from the anime ·
   Solo arte original: sin capturas, logos ni audio del anime.
 

@@ -17,8 +17,8 @@ class Ventana(Gtk.ApplicationWindow):
         self.set_child(caja)
         pila = Gtk.Stack(vexpand=True)
         caja.append(Gtk.StackSwitcher(stack=pila, halign=Gtk.Align.CENTER))
-        self.lista, self.barras = (Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=n) for n in (18, 8))
-        for nombre, titulo, hoja in (("bankai", "Bankai", self.lista), ("barra", "Barra", self.barras)):
+        self.lista, self.anima, self.barras = (Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=n) for n in (18, 12, 8))
+        for nombre, titulo, hoja in (("bankai", "Bankai", self.lista), ("animacion", "Animación", self.anima), ("barra", "Barra", self.barras)):
             rollo = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
             rollo.set_child(hoja)
             pila.add_titled(rollo, nombre, titulo)
@@ -36,6 +36,7 @@ class Ventana(Gtk.ApplicationWindow):
             self.lista.append(Gtk.Label(label=f"No se puede usar — {por}", xalign=0, wrap=True))
         self.marcar()
         self.pintar_barras()
+        self.pintar_animacion()
         self.estado.set_text("Se guardan aparte tus colores, nombre y fondo de cada Bankai." if J.ESTADO.exists()
                              else "El tema está desactivado: tu elección se verá al activarlo.")
 
@@ -86,6 +87,36 @@ class Ventana(Gtk.ApplicationWindow):
         for i in range(len(self.disenos)):      # el foco del teclado va al botón, no al hueco que lo contiene
             rejilla.get_child_at_index(i).set_focusable(False)
 
+    def pintar_animacion(self):
+        while hijo := self.anima.get_first_child():
+            self.anima.remove(hijo)
+        puesto = "clasico" if J.efectos.opcion("estilo") == "clasico" else "minimo"
+        grupo, self.estilos = None, {}
+        fila = Gtk.Box(spacing=14, homogeneous=True)
+        self.anima.append(fila)
+        for clave, texto in J.ESTILOS.items():
+            hoja = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+            fila.append(hoja)
+            b = Gtk.CheckButton(label=texto, group=grupo, active=clave == puesto)
+            grupo = grupo or b
+            b.connect("toggled", lambda b, k=clave: b.get_active() and self.ordenar("estilo", k))
+            self.estilos[clave] = b
+            vista = activo()["carpeta"] / f"vista-{clave}.jpg"
+            if vista.is_file():
+                foto = Gtk.Picture.new_for_filename(str(vista))
+                foto.set_content_fit(Gtk.ContentFit.CONTAIN)
+                foto.set_alternative_text(texto)
+                toque = Gtk.GestureClick()
+                toque.connect("released", lambda _g, _n, _x, _y, b=b: b.get_sensitive() and b.set_active(True))
+                foto.add_controller(toque)
+                foto.set_cursor(Gdk.Cursor.new_from_name("pointer"))
+                hoja.append(foto)
+            hoja.append(b)
+        ver = Gtk.Button(label="Ver ahora", halign=Gtk.Align.START, sensitive=J.ESTADO.exists(),
+                         tooltip_text="Reproduce la animación en tu pantalla. Hace falta tener el tema activado.")
+        ver.connect("clicked", lambda _b: subprocess.Popen([sys.executable, str(J.AQUI / "liberar.py"), "ver"], start_new_session=True))
+        self.anima.append(ver)
+
     def elegir_barra(self, b, clave):
         if b.get_active():
             self.ordenar("bankai", clave)
@@ -120,6 +151,7 @@ class Ventana(Gtk.ApplicationWindow):
             b.set_label("Puesto" if i == puesto else "Usar")
             b.set_sensitive(not ocupado and i != puesto)
         self.barras.set_sensitive(not ocupado)
+        self.anima.set_sensitive(not ocupado)
 
     def elegir(self, _b, ident):
         self.ordenar("paquete", ident)
@@ -136,6 +168,7 @@ class Ventana(Gtk.ApplicationWindow):
             self.marcar()
             if codigo or orden[0] == "paquete":     # si falló, vuelve a marcar el que sigue puesto
                 self.pintar_barras()
+                self.pintar_animacion()
             self.estado.set_text(lineas[-1] if lineas else ("Listo." if codigo == 0 else "No se pudo cambiar."))
         threading.Thread(target=trabajo, daemon=True).start()
 

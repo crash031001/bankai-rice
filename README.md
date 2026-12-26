@@ -151,13 +151,21 @@ python3 tema.py paquete tensa-zangetsu   # switch
 | Pack | |
 |---|---|
 | `yozakura-issen` 夜桜一閃 | Original: night blossoms, ink and a single slash |
-| `tensa-zangetsu` 天鎖斬月 | Ichigo Kurosaki: chain, black moon and Getsuga ([video](docs/video/tensa-zangetsu.mp4)) |
+| `tensa-zangetsu` 天鎖斬月 | Ichigo Kurosaki: chain, black moon and Getsuga |
 
 ![Tensa Zangetsu: terminal art, desktop clock and bar](docs/img/tensa-zangetsu-desktop.png)
 
 Tensa Zangetsu also has its own desktop pieces: a black moon hanging from a chain, whose red edge
 fills with the minutes (click it for the calendar and a small Getsuga); five bar designs; and
 terminal art with no frame, on your terminal's own background.
+
+**Animation:** every included pack has two versions, short and extended. Pick one in the selector
+(*Animación* tab) or with `tema.py estilo minimo` / `tema.py estilo clasico`.
+
+| Tensa Zangetsu · Minimal | Tensa Zangetsu · Classic |
+|---|---|
+| ![Minimal](docs/img/tensa-zangetsu-minimal.webp) | ![Classic](docs/img/tensa-zangetsu-classic.webp) |
+| [Watch with sound](docs/video/tensa-zangetsu-minimal.mp4) | [Watch with sound](docs/video/tensa-zangetsu-classic.mp4) |
 
 **Bar design:** open **Bankai Rice Selector**, *Barra* tab, and click one. It changes right away, and
 each Bankai remembers its own. The four classic designs work with every pack.
@@ -166,7 +174,7 @@ each Bankai remembers its own. The four classic designs work with every pack.
 
 A pack is checked before anything changes; if a switch fails or is interrupted, you stay on the
 previous one. Your colors, name and wallpaper are kept separately for each pack. The Tensa Zangetsu
-animation has one brief bright flash; `animacion = no` in `efectos.txt` turns animations off.
+classic animation has one brief bright flash; `animacion = no` in `efectos.txt` turns animations off.
 
 ## Boot splash (optional, read first)
 

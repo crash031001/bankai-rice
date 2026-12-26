@@ -1,4 +1,4 @@
-"""Piezas de la animación de Tensa Zangetsu: el ruido del humo y los eslabones de la cadena."""
+"""Piezas de Tensa Zangetsu: humo, eslabones, espadachín, sonido, fondo de bloqueo e imagen de la terminal."""
 import math, random, tempfile
 from pathlib import Path
 import numpy as np
@@ -55,35 +55,70 @@ def crear(carpeta, c):
     ruido(carpeta / "ruido.png")
     for n in (0, 1):
         eslabon(carpeta / f"eslabon-{n}.png", n, c["tinta"], c["papel"], c["acento"])
+    noche = "#" + "".join(f"{int(int(c['tinta'][i:i + 2], 16) * .45):02x}" for i in (1, 3, 5))     # el mismo negro de las llamas
+    for capa in ("forro", "cola", "cuerpo", "hoja"):
+        (carpeta / f"figura-{capa}.svg").write_text(_figura(noche, c["papel"], c["acento"], (capa,)))
+        if capa in ("cola", "cuerpo"):
+            (carpeta / f"figura-{capa}-aro.svg").write_text(_figura(noche, c["papel"], c["acento"], (capa,), aro=True))
 
 
 # ---------- sonido ----------
-def partitura(poner, f, t):
-    """Eslabones que corren y se tensan, un zumbido que crece, silencio, corte y el paso de la hoja."""
-    hz, ruido_, seg = t["HZ"], t["_ruido"], t["_t"]
-    az = np.random.default_rng(7)
+def _tintineo(t, az, nota):
+    """Un eslabón contra otro: parciales metálicos, secos."""
+    x = t["_t"](.32)
+    return sum(a * np.sin(2 * np.pi * nota * k * x) * np.exp(-x * d)
+               for k, a, d in ((1, .5, 26), (1.51, .35, 34), (2.76, .3, 48), (4.1, .16, 70))) + t["_ruido"](len(x), int(nota), 2500, 9000) * np.exp(-x * 190) * .5
 
-    def tintineo(nota):
-        x = seg(.32)
-        return sum(a * np.sin(2 * np.pi * nota * k * x) * np.exp(-x * d)
-                   for k, a, d in ((1, .5, 26), (1.51, .35, 34), (2.76, .3, 48), (4.1, .16, 70))) + ruido_(len(x), int(nota), 2500, 9000) * np.exp(-x * 190) * .5
-    for i in range(15):                                     # la cadena corre
-        poner(.03 + .36 * (i / 15) ** .8, tintineo(az.uniform(900, 1700)), .05 + .09 * i / 15)
-    for nota, vol in ((620, .34), (845, .24), (1240, .16)):  # y se tensa de golpe
-        poner(.40, tintineo(nota), vol)
-    for k in range(4):                                      # cada kanji, un golpe de madera
-        poner(.48 + k * .12, t["madera"](780 + 90 * k), .13)
-    x = seg(1.2 * f)                                        # presión: grave, apenas audible
-    poner(.42, (np.sin(2 * np.pi * 49 * x) + .6 * np.sin(2 * np.pi * 73.8 * x) + .5 * ruido_(len(x), 31, 40, 240)) * np.sin(np.pi * np.clip(x / x[-1], 0, 1)) ** 2, .20)
-    poner(1.30 - .24 / f, t["aspirar"](.24), .30)
-    poner(1.30, t["hoja"](), .72)
-    poner(1.31, t["taiko"](44, 1.5), .55)
-    for i in range(13):                                     # los eslabones caen
-        poner(1.40 + .06 * i + az.uniform(0, .03), tintineo(az.uniform(1100, 2500)), .10 * (1 - i / 15))
-    n = int(.95 * f * hz)                                   # el Getsuga cruza: aire que sube y se va
+
+def _pasa(t, dur, centro=.62):
+    """Algo muy grande cruza: aire que sube y se va."""
+    n = int(dur * t["HZ"])
     u = np.linspace(0, 1, n)
-    paso = ruido_(n, 41, 90, 700) * np.exp(-((u - .62) / .20) ** 2) + .6 * ruido_(n, 43, 900, 5200) * np.exp(-((u - .70) / .13) ** 2)
-    poner(1.60, paso, .85)
+    return t["_ruido"](n, 41, 90, 700) * np.exp(-((u - centro) / .20) ** 2) + .6 * t["_ruido"](n, 43, 900, 5200) * np.exp(-((u - centro - .08) / .13) ** 2)
+
+
+def minimo(poner, f, t):
+    """Cadena que baja, dos notas, silencio, un corte limpio y la luna que se abre."""
+    az = np.random.default_rng(7)
+    for i in range(7):
+        poner(.04 + .36 * (i / 7) ** .8, _tintineo(t, az, az.uniform(1000, 1700)), .07)
+    poner(.44, _tintineo(t, az, 760), .22)                  # se tensa con el peso de la luna
+    poner(.40, t["koto"](146.83, 1.6), .26)
+    poner(.68, t["koto"](220.00, 1.4), .20)
+    poner(1.14 - .20 / f, t["aspirar"](.20), .22)
+    poner(1.14, t["hoja"](), .60)
+    for i in range(4):
+        poner(1.22 + .07 * i, _tintineo(t, az, az.uniform(1300, 2400)), .08)
+    poner(1.40, t["taiko"](42, 1.4), .38)
+    poner(1.38, _pasa(t, .78 * f), .62)
+
+
+def clasico(poner, f, t):
+    """Viento, 卍 y 解 en madera, la cadena que corre y se tensa, el golpe, el nombre, silencio y el Getsuga."""
+    az = np.random.default_rng(7)
+    x = t["_t"](2.2 * f)
+    poner(0, t["viento"](2.2 * f), .14)
+    poner(.35, np.sin(2 * np.pi * 73.4 * x) * np.sin(np.pi * x / x[-1]) ** 2, .16)     # la luna: un grave apenas audible
+    poner(1.12, t["madera"](1050), .42)
+    poner(1.42, t["madera"](1170), .50)
+    for i in range(15):                                     # la cadena corre
+        poner(1.58 + .34 * (i / 15) ** .8, _tintineo(t, az, az.uniform(900, 1700)), .06 + .09 * i / 15)
+    for nota, vol in ((620, .34), (845, .24), (1240, .16)):  # y se tensa de golpe
+        poner(1.94, _tintineo(t, az, nota), vol)
+    poner(2.30, t["taiko"](52, 2.0), .92)                   # se parte
+    poner(2.30, t["hoja"](), .34)
+    poner(2.39, t["rugido"](1.1 * f), .40)
+    for i in range(13):
+        poner(2.40 + .06 * i + az.uniform(0, .03), _tintineo(t, az, az.uniform(1100, 2500)), .11 * (1 - i / 15))
+    for k in range(4):                                      # cada kanji del nombre
+        poner(2.56 + k * .13, t["madera"](780 + 90 * k), .15)
+    poner(3.44 - .22 / f, t["aspirar"](.22), .32)
+    poner(3.44, t["hoja"](), .74)                           # desaparece
+    poner(3.56, _pasa(t, .80 * f), .92)                     # y el Getsuga cruza
+    poner(3.60, t["taiko"](44, 1.4), .50)
+
+
+PARTITURAS = {"minimo": minimo, "clasico": clasico}
 
 
 # ---------- fondo de la pantalla de bloqueo ----------
@@ -139,17 +174,25 @@ def fondo(c, l, borde):
 
 
 # ---------- ilustración de la terminal ----------
-def _figura(tinta, papel, acento):
-    """Espadachín a contraluz (dibujo original): abrigo largo rasgado y una hoja negra, fina y muy larga. 600x1020."""
+def _figura(tinta, papel, acento, capas=("forro", "cola", "cuerpo", "hoja"), aro=False):
+    """Espadachín a contraluz (dibujo original): abrigo largo rasgado y una hoja negra, fina y muy larga. 600x1020.
+    capas: las que mueve la animación por separado. aro: solo su contorno encendido, para ir detrás."""
     def p(d, relleno=tinta, trazo="none", ancho=0):
+        if aro:
+            relleno, trazo, ancho = ("none" if relleno == "none" else "url(#g)"), "url(#g)", ancho + 5
         return f'<path d="{d}" fill="{relleno}" stroke="{trazo}" stroke-width="{ancho}" stroke-linejoin="round" stroke-linecap="round"/>'
-    s = [
+    # hacia los pies el contorno se apaga: ahí ya es humo
+    luz = "" if not aro else (f'<defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" y1="500" x2="0" y2="592">'
+                              f'<stop offset="0" stop-color="{acento}"/><stop offset="1" stop-color="{acento}" stop-opacity="0"/></linearGradient></defs>')
+    s = {"forro": [
         # el forro del abrigo asoma por detrás
         p("M284 452 C250 492 214 520 160 532 C176 540 190 542 204 541 C186 560 164 572 138 580 C172 586 204 578 230 562 "
           "C224 584 212 600 196 614 C236 606 264 580 284 540 Z", acento),
+    ], "cola": [
         # faldones: tres jirones al viento
         p("M282 446 C252 480 212 506 150 516 C170 524 186 527 200 526 C178 548 150 560 118 564 C156 574 196 566 226 548 "
           "C218 574 200 594 176 608 C222 602 258 576 280 538 C280 566 274 592 262 618 C290 596 306 560 310 500 L308 446 Z"),
+    ], "cuerpo": [
         # piernas, abiertas y firmes
         p("M280 456 L324 456 C330 500 340 552 352 612 L356 640 L326 640 C322 596 314 554 304 516 C298 556 288 600 280 640 L250 640 "
           "C258 580 270 516 280 456 Z"),
@@ -167,6 +210,7 @@ def _figura(tinta, papel, acento):
           "C268 303 265 299 263 293 C271 298 279 299 286 296 C286 291 285 286 282 280 C291 284 297 289 301 295 C305 290 311 287 319 286 "
           "C315 291 314 295 315 299 C322 299 329 302 335 308 C329 308 326 309 324 312 C330 317 333 324 334 332 C330 329 327 328 325 329 "
           "C327 339 325 348 320 356 C308 361 294 361 283 356 Z"),
+    ], "hoja": [
         # hoja: negra contra la luna; fuera de ella solo se le ve el filo
         p("M386 468 L395 461 L402 470 L393 477 Z"),
         p("M382 463 L406 482", "none", tinta, 7),
@@ -174,8 +218,8 @@ def _figura(tinta, papel, acento):
         p("M399 477 C440 537 488 606 533 678 C542 693 547 707 550 722", "none", acento, 2.4),
         # la luna le perfila el brazo de la espada
         p("M344 385 C361 399 374 421 382 445 C387 456 393 464 399 471", "none", acento, 2),
-    ]
-    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 1020">{"".join(s)}</svg>'
+    ]}
+    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 1020">{luz}{"".join(x for k in capas for x in s[k])}</svg>'
 
 
 def ilustrar(c, destino):

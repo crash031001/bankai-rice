@@ -45,6 +45,7 @@ def contraste(a, b):
     return (x + .05) / (y + .05)
 
 
+ESCENAS = {"minimo": "EscenaMinima.qml", "clasico": "Escena.qml"}     # las dos versiones de cada animación
 COLORES_BARRA = ("primary", "on_primary", "secondary", "tertiary", "surface", "surface_container", "on_surface", "on_surface_variant")
 
 
@@ -97,15 +98,19 @@ def leer(ident, claves_color=None):
     if a is not None:
         if not incluido:
             mal("los paquetes propios no pueden traer animación, solo datos")
-        try:
-            pausa, corte, fin = (float(a[k]) for k in ("pausa", "corte", "fin"))
-        except (KeyError, TypeError, ValueError):
-            mal("a la animación le faltan tiempos")
-        if not 0 < pausa <= corte < fin <= 6:
-            mal("los tiempos de la animación no tienen sentido")
-        for archivo in ("Escena.qml", "piezas.py"):
+        if not isinstance(a, dict) or set(a) != set(ESCENAS):
+            mal("«animacion» necesita sus dos versiones: minimo y clasico")
+        for estilo, archivo in ESCENAS.items():
+            try:
+                pausa, corte, fin = (float(a[estilo][k]) for k in ("pausa", "corte", "fin"))
+            except (KeyError, TypeError, ValueError):
+                mal(f"a la animación «{estilo}» le faltan tiempos")
+            if not 0 < pausa <= corte < fin <= 6:
+                mal(f"los tiempos de la animación «{estilo}» no tienen sentido")
             if not (d / archivo).is_file():
                 mal(f"falta {archivo}")
+        if not (d / "piezas.py").is_file():
+            mal("falta piezas.py")
     if p.setdefault("reloj", False) not in (True, False) or p["reloj"] and not (incluido and (d / "Reloj.qml").is_file()):
         mal("«reloj» solo puede ser true en un paquete incluido que traiga Reloj.qml")
     b = p.setdefault("barra", [])

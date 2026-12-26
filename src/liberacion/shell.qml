@@ -11,11 +11,15 @@ ShellRoot {
     id: root
     // animación del paquete puesto; si no carga, se usa la de siempre: nunca una pantalla tapada
     property string rota: ""
-    readonly property var propia: cfg.propia && cfg.propia.id !== rota ? cfg.propia : null
-    readonly property bool clasica: !propia && efectos.estilo === "clasico"
+    readonly property bool clasica: efectos.estilo === "clasico"
+    readonly property string estilo: clasica ? "clasico" : "minimo"
+    readonly property var propia: {
+        const p = cfg.propia, a = p ? p[estilo] : null
+        return a && rota !== p.id + "-" + estilo ? { id: p.id, clave: p.id + "-" + estilo, pausa: a.pausa, corte: a.corte, fin: a.fin } : null
+    }
     readonly property real fin: propia ? propia.fin : clasica ? 4.30 : 2.60
     readonly property real corteEn: propia ? propia.corte : clasica ? 3.67 : 1.32
-    readonly property string pista: propia ? propia.id : clasica ? variante : "minimo"
+    readonly property string pista: propia ? propia.clave : clasica ? variante : "minimo"
     property int tarde: 0
     property int cuadrosCorte: 0
     property real tiempoCorte: 0
@@ -172,7 +176,7 @@ ShellRoot {
         }
     }
     Timer { running: root.estado === "armado" && root.fijo === 0; repeat: true; interval: 350; onTriggered: consulta.running = true }
-    Timer { running: root.estado === "jugando"; interval: 9000; onTriggered: root.ocultar() }
+    Timer { running: root.estado === "jugando"; interval: root.alEntrar ? 18000 : 9000; onTriggered: root.ocultar() }
     Timer { running: root.fijo > 0; interval: 8000; onTriggered: Qt.quit() }
 
     Variants {
@@ -193,8 +197,8 @@ ShellRoot {
                 id: delPaquete
                 anchors.fill: parent
                 active: root.propia !== null
-                source: active ? "file://" + root.carpeta + "/../bankai/" + root.propia.id + "/Escena.qml" : ""
-                onStatusChanged: if (status === Loader.Error) { root.anotar("la animación de " + root.propia.id + " no carga: uso la de siempre"); const id = root.propia.id; Qt.callLater(() => root.rota = id) }
+                source: active ? "file://" + root.carpeta + "/../bankai/" + root.propia.id + (root.clasica ? "/Escena.qml" : "/EscenaMinima.qml") : ""
+                onStatusChanged: if (status === Loader.Error) { root.anotar("la animación " + root.propia.clave + " no carga: uso la de siempre"); const id = root.propia.clave; Qt.callLater(() => root.rota = id) }
                 onLoaded: {
                     const e = item, c = (k, d) => Qt.binding(() => root.cfg[k] ?? d)
                     e.t = Qt.binding(() => root.t); e.espera = Qt.binding(() => root.retenido); e.entrada = Qt.binding(() => root.alEntrar)

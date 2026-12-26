@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bankai Rice: interruptor del tema.  Uso: tema.py [alternar|activar|desactivar|aplicar|paquetes|paquete X|fondo X|bankai N|iconos A B C|inicializar]
+"""Bankai Rice: interruptor del tema.  Uso: tema.py [alternar|activar|desactivar|aplicar|paquetes|paquete X|fondo X|bankai N|estilo minimo/clasico|iconos A B C|inicializar]
 
 Al activar guarda una foto de lo que va a tocar en ~/.local/state/bankai-rice/antes.json
 y al desactivar lo devuelve tal cual. Solo restaura esas claves: lo demás que cambies
@@ -185,9 +185,10 @@ def preparar_piezas(p, cfg):
     """Imágenes y sonidos de la animación de un paquete, con sus colores."""
     m = paquetes.piezas(p)
     m.crear(p["carpeta"] / "gen", cfg)
-    if hasattr(m, "partitura"):
+    for estilo, partitura in getattr(m, "PARTITURAS", {}).items():
+        a = p["animacion"][estilo]
         for vel in sonido.VELOCIDADES:
-            sonido.componer(p["id"], vel, p["animacion"]["fin"], p["animacion"]["pausa"], m.partitura)
+            sonido.componer(f"{p['id']}-{estilo}", vel, a["fin"], a["pausa"], partitura)
 
 # Al encender, el cursor no se ve hasta que termina la entrada (lo devuelve shell.qml).
 # Solo si Hyprland acaba de nacer: así recargar la configuración nunca lo esconde.
@@ -426,6 +427,7 @@ BANKAI = {
                                        ("bankai4_hoja", "━━━━━━━━━╸", "primary"))},
 }
 
+ESTILOS = {"minimo": "Mínima: corta y sobria", "clasico": "Clásica: extendida, con el espadachín"}
 NOMBRES_BANKAI = {"1": "Banda", "2": "Sello y firma", "3": "Tinta", "4": "Zanpakutō"}
 
 def disenos(p):
@@ -654,6 +656,21 @@ def elegir_bankai(n):
     print(f"Barra: {todos[n][0]}" + ("" if ESTADO.exists() else ". Se verá al activar el tema."))
 
 
+def elegir_estilo(n=""):
+    """La versión de la animación: minimo (corta) o clasico (extendida). La capa lo lee al guardar."""
+    puesto = "clasico" if efectos.opcion("estilo") == "clasico" else "minimo"
+    if not n:
+        for k, texto in ESTILOS.items():
+            print("●" if k == puesto else "○", f"{k:<8} {texto}")
+        return
+    if n not in ESTILOS:
+        sys.exit("Elige: " + " o ".join(ESTILOS) + ".")
+    f = CONF / "efectos.txt"
+    s, veces = re.subn(r"(?m)^[ \t]*estilo[ \t]*=.*$", f"estilo = {n}", f.read_text())
+    paquetes.escribir(f, s if veces else s.rstrip("\n") + f"\nestilo = {n}\n")
+    print(f"Animación: {ESTILOS[n]}")
+
+
 def cambiar_paquete(ident):
     """Comprueba y prepara el paquete antes de tocar nada; si luego falla, vuelve al anterior."""
     try:
@@ -726,6 +743,9 @@ def main():
         sys.exit(0)
     if orden == "iconos":
         elegir_iconos(sys.argv[2:])
+        sys.exit(0)
+    if orden == "estilo":
+        elegir_estilo(sys.argv[2] if len(sys.argv) > 2 else "")
         sys.exit(0)
     if orden == "bankai":
         elegir_bankai(sys.argv[2] if len(sys.argv) > 2 else "")

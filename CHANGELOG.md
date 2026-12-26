@@ -12,6 +12,12 @@ Este proyecto sigue [versionado semántico](https://semver.org/lang/es/).
   animación. Se cambian con "Bankai Rice Selector" o `tema.py paquete NOMBRE`.
 - First pack: Tensa Zangetsu (天鎖斬月). The original theme is now the pack `yozakura-issen`.
   Primer paquete: Tensa Zangetsu (天鎖斬月). El tema original pasa a ser el paquete `yozakura-issen`.
+- Two animations for Tensa Zangetsu, each with its own sound: minimal (the chain is cut and the black
+  moon opens onto the desktop) and classic (swordsman, eclipse and Getsuga). Choose in the selector's
+  *Animación* tab or with `tema.py estilo`.
+  Dos animaciones para Tensa Zangetsu, cada una con su sonido: mínima (se corta la cadena y la luna
+  negra se abre al escritorio) y clásica (espadachín, eclipse y Getsuga). Se elige en la pestaña
+  *Animación* del selector o con `tema.py estilo`.
 - Packs can bring their own desktop clock, bar mark and terminal art. Tensa Zangetsu has all three.
   Los paquetes pueden traer su reloj, su marca para la barra y su imagen de terminal. Tensa Zangetsu
   trae los tres.
@@ -19,6 +25,8 @@ Este proyecto sigue [versionado semántico](https://semver.org/lang/es/).
   changes the design. `tema.py bankai` lists them and `bankai siguiente` goes to the next one.
   Cinco diseños de barra para Tensa Zangetsu y una pestaña *Barra* en el selector con vista previa:
   un clic cambia el diseño. `tema.py bankai` los enumera y `bankai siguiente` pasa al próximo.
+- The login animation could be cut short at 9 s while the desktop was still loading.
+  La animación de entrada podía cortarse a los 9 s con el escritorio aún cargando.
 - Safe switching: packs are checked and rehearsed first, a failed or interrupted switch is undone,
   and your own tweaks are kept separately for each pack.
   Cambio seguro: se comprueba y ensaya antes, un cambio fallido o cortado se deshace, y tus retoques

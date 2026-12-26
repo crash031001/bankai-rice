@@ -54,5 +54,8 @@
       { "texto": "月牙天衝", "color": "on_surface", "letra": "pincel", "placa": "surface_container", "filo": "primary" } ] }
   ],
   "terminal": { "lema": "un solo tajo", "color": "red", "sobrio": true },
-  "animacion": { "pausa": 1.10, "corte": 1.62, "fin": 2.50 }
+  "animacion": {
+    "minimo": { "pausa": 1.00, "corte": 1.40, "fin": 2.10 },
+    "clasico": { "pausa": 2.12, "corte": 3.54, "fin": 4.30 }
+  }
 }

@@ -22,6 +22,12 @@ def opciones():
     return {k: hay.get(k, "si") != "no" for k in TODOS}
 
 
+def opcion(clave, defecto=""):
+    """Un ajuste con valor propio (estilo, velocidad, sonido…)."""
+    m = re.search(rf"^\s*{clave}\s*=\s*(\w+)", TXT.read_text(), re.M) if TXT.exists() else None
+    return m[1] if m else defecto
+
+
 def recargar_kitty():
     subprocess.run(["pkill", "-USR1", "-x", "kitty"])  # relee su configuración, no se cierra
 

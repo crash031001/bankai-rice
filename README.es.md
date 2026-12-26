@@ -151,7 +151,7 @@ python3 tema.py paquete tensa-zangetsu   # cambiar
 | Paquete | |
 |---|---|
 | `yozakura-issen` 夜桜一閃 | Original: cerezos de noche, tinta y un solo tajo |
-| `tensa-zangetsu` 天鎖斬月 | Ichigo Kurosaki: cadena, luna negra y Getsuga ([video](docs/video/tensa-zangetsu.mp4)) |
+| `tensa-zangetsu` 天鎖斬月 | Ichigo Kurosaki: cadena, luna negra y Getsuga |
 
 ![Tensa Zangetsu: imagen de la terminal, reloj y barra](docs/img/tensa-zangetsu-desktop.png)
 
@@ -159,13 +159,21 @@ Tensa Zangetsu trae además sus propias piezas de escritorio: una luna negra que
 cuyo filo rojo se llena con los minutos (clic: calendario y un pequeño Getsuga), cinco diseños para
 la barra y una imagen de terminal sin marco, sobre el fondo de tu propia terminal.
 
+**Animación:** cada paquete incluido tiene dos versiones, corta y extendida. Elige en el selector
+(pestaña *Animación*) o con `tema.py estilo minimo` / `tema.py estilo clasico`.
+
+| Tensa Zangetsu · Mínima | Tensa Zangetsu · Clásica |
+|---|---|
+| ![Mínima](docs/img/tensa-zangetsu-minimal.webp) | ![Clásica](docs/img/tensa-zangetsu-classic.webp) |
+| [Ver con sonido](docs/video/tensa-zangetsu-minimal.mp4) | [Ver con sonido](docs/video/tensa-zangetsu-classic.mp4) |
+
 **Diseño de la barra:** abre **Bankai Rice Selector**, pestaña *Barra*, y haz clic en uno. Cambia al
 momento y cada Bankai recuerda el suyo. Los cuatro diseños clásicos valen con cualquier paquete.
 
 ![Diseños de la barra en el selector](docs/img/bar-selector.png)
 
 Cada paquete se comprueba antes de tocar nada; si el cambio falla o se corta, sigues con el anterior.
-Tus colores, nombre y fondo se guardan por separado en cada uno. La animación de Tensa Zangetsu tiene
+Tus colores, nombre y fondo se guardan por separado en cada uno. La animación clásica de Tensa Zangetsu tiene
 un destello claro muy breve; con `animacion = no` en `efectos.txt` se apagan las animaciones.
 
 ## Animación de arranque (opcional, léelo antes)
