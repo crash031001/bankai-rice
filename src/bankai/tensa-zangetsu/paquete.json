@@ -40,6 +40,7 @@
   "ventanas": { "redondeo": 0, "hueco": 5, "margen": 12, "borde": 1, "ritmo": 3 },
   "reloj": true,
   "espacio": true,
+  "bloqueo": { "x": 0.5, "y": 0.3472, "radio": 0.2083 },
   "iconos": ["luna", "cadena", "hoja"],
   "barra": [
     { "nombre": "Un tajo", "piezas": [

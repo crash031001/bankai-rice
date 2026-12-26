@@ -134,55 +134,168 @@ PARTITURAS = {"minimo": minimo, "clasico": clasico}
 
 
 # ---------- fondo de la pantalla de bloqueo ----------
+def _toma(a, x, y):
+    """Lee la imagen a en coordenadas con decimales (bilineal, con los bordes repetidos)."""
+    h, w = a.shape
+    x, y = np.clip(x, 0, w - 1.01), np.clip(y, 0, h - 1.01)
+    i, j = x.astype("int32"), y.astype("int32")
+    u, v = (x - i).astype("float32"), (y - j).astype("float32")
+    return (a[j, i] * (1 - u) + a[j, i + 1] * u) * (1 - v) + (a[j + 1, i] * (1 - u) + a[j + 1, i + 1] * u) * v
+
+
+def _borroso(a, radio):
+    """Desenfoque de una capa de luz (0..1), calculado en pequeño: es muy suave y va rápido."""
+    k = max(1, int(radio // 3.5))
+    im = Image.fromarray(np.clip(a * 255, 0, 255).astype("float32"), "F")
+    chico = im.resize((im.width // k, im.height // k), Image.BOX)
+    x = np.asarray(chico)
+    n = max(1, int(radio / k * 3))
+    g = (np.exp(-(np.arange(-n, n + 1) / (radio / k)) ** 2 / 2)).astype("float32"); g /= g.sum()
+    for _ in (0, 1):                 # una pasada por cada eje
+        p = np.pad(x, ((n, n), (0, 0)), "edge")
+        x = sum(g[i] * p[i:i + x.shape[0]] for i in range(2 * n + 1)).T
+    return np.asarray(Image.fromarray(x.astype("float32"), "F").resize(im.size, Image.BICUBIC)) / 255
+
+
+def _aura(W, H, cx, cy, r):
+    """Presión espiritual: hilos que nacen en el filo de la luna, se despegan y suben ondulando.
+    Cada punto retrocede por la corriente y suma la luz que encuentra en el filo."""
+    k = 3
+    w, h = W // k, H // k
+    y, x = np.mgrid[0:h, 0:w].astype("float32") * k
+    remolino = Image.fromarray(_nube(512, 12, 2.6).astype("float32"), "F").resize((w, w), Image.BICUBIC)
+    gy, gx = np.gradient(_borroso(np.asarray(remolino)[:h] / 255, 28 / k))        # con decimales: si no, sale granulado
+    fuerza = np.hypot(gx, gy).mean() * 2 + 1e-9
+    gx, gy = gx / fuerza, gy / fuerza
+    ang = np.linspace(0, 2 * np.pi, 2048, endpoint=False)
+    az = np.random.default_rng(9)
+    brasa = sum(np.sin(ang * f + az.uniform(0, 6.28)) / f ** .35 for f in (5, 9, 14, 23, 37, 58, 91, 140))
+    brasa = np.clip((brasa - brasa.min()) / np.ptp(brasa) * 1.5 - .45, 0, 1) ** 1.7
+    luz = np.zeros((h, w), "float32")
+    px, py = x.copy(), y.copy()
+    pasos, tramo = 64, 7.
+    for i in range(pasos):
+        dx, dy = px - cx, py - cy
+        d = np.hypot(dx, dy) + 1e-3
+        a = (np.arctan2(dy, dx) / (2 * np.pi) % 1 * 2048).astype("int32") % 2048
+        luz += np.exp(-((d - r) / 10) ** 2) * brasa[a] * (.55 - .45 * dy / d) * (1 - i / pasos) ** 1.6
+        sube = min(1, .25 + i / 26)
+        vx = dx / d * .75 * (1 - .5 * sube) - _toma(gy, px / k, py / k) * .6
+        vy = dy / d * .75 * (1 - .5 * sube) + _toma(gx, px / k, py / k) * .6 - sube
+        px -= vx * tramo; py -= vy * tramo
+    luz *= np.hypot(x - cx, y - cy) > r - 6
+    luz = _borroso((luz / np.percentile(luz, 99.5)).astype("float32"), 1.2)
+    luz = luz / (1 + .35 * luz ** 2)                                              # sin manchas quemadas
+    return np.asarray(Image.fromarray(luz.astype("float32"), "F").resize((W, H), Image.BICUBIC)).clip(0, 1.3)
+
+
 def fondo(c, l, borde):
-    """Luna negra: casi todo vacío, un eclipse descentrado, la cadena rota y las llamas al pie."""
+    """La cadena es el cerrojo: baja por el centro, sostiene la luna negra (dentro va la hora, ver «bloqueo» en
+    paquete.json) y entra en el agua justo donde se escribe la clave. Al desbloquear, la animación la corta."""
     W, H = 2560, 1440
     noche, rojo, papel = _rgb(borde), _rgb(c["acento"]), _rgb(c["texto"])
-    k = 2
-    y, x = np.mgrid[0:H // k, 0:W // k] * float(k)
-    cx, cy, r = 930., 610., 330.
-    disco = np.hypot(x - cx, y - cy) - r
-    hueco = np.hypot(x - cx + 110, y - cy + 62) - r * .93
-    luna = np.maximum(disco, -hueco)
-    def grano(sx, sy, semilla, caida):
-        a = np.asarray(Image.fromarray(_nube(512, semilla, caida)).resize((int(512 * sx), int(512 * sy)), Image.BICUBIC), float) / 255
-        return np.tile(a, (H // k // a.shape[0] + 1, W // k // a.shape[1] + 1))[:H // k, :W // k]
-    n1, n2 = grano(1.1, 3.2, 17, 2.2), grano(.7, 1.7, 5, 1.75)
-    im = np.ones((H // k, W // k, 3)) * noche
+    brasa = rojo * .55 + papel * .45
+    y, x = np.mgrid[0:H, 0:W].astype("float32")
+    cx, cy, r, agua, toca = 1280., 500., 300., 948., 1130.      # agua: horizonte · toca: donde entra la cadena
+    def grano(ancho, alto, semilla, caida):
+        a = np.asarray(Image.fromarray(_nube(512, semilla, caida)).resize((ancho, alto), Image.BICUBIC), "float32") / 255
+        return np.tile(a, (H // alto + 1, W // ancho + 1))[:H, :W]
+    az = np.random.default_rng(4)
+
+    # ---- la luz, por capas (0..1) ----
+    d = np.hypot(x - cx, y - cy) - r
+    lado = .72 + .28 * np.cos(np.arctan2(y - cy, x - cx) + .9)                    # el filo no brilla igual en todas partes
+    filo = np.exp(-(d / 2.3) ** 2) * lado
+    aura = _aura(W, H, cx, cy, r)
+    humo = grano(2560, 1500, 5, 2.1)
+    fuera = np.clip(d, 0, None)
+    halo = np.exp(-fuera / 250) * .16 * (.6 + .8 * humo) + np.exp(-fuera / 42) * .30
+    chispas = np.zeros((H, W), "float32")
+    for _ in range(90):                                                           # ascuas que se lleva la corriente
+        a = az.uniform(-np.pi, 0) if az.random() < .8 else az.uniform(0, np.pi)
+        lejos = az.exponential(120)
+        ex, ey = cx + math.cos(a) * (r + lejos) + az.normal(0, 16), cy + math.sin(a) * (r + lejos * .8) - lejos * .35
+        g, f = az.uniform(.8, 2.1), az.uniform(.25, 1) * math.exp(-lejos / 420)
+        if 60 < ey < agua - 20:
+            m = int(g * 5) + 2; i, j = int(ex), int(ey)
+            chispas[j - m:j + m, i - m:i + m] += f * np.exp(-(((x[j - m:j + m, i - m:i + m] - ex) / g) ** 2 + ((y[j - m:j + m, i - m:i + m] - ey) / (g * 1.7)) ** 2))
+    arriba = np.clip((y - 20) / 230, 0, 1) ** 1.4                                 # el borde de la imagen, de un solo color
+    luz = (halo + aura * .62) * arriba
+    viva = (filo + np.clip(aura - .55, 0, 1) * .55 + chispas) * arriba
+    resplandor = _borroso(viva, 14) * 1.1 + _borroso(viva, 60) * 1.5
+
+    # ---- el agua: refleja lo de arriba, movido por las ondas ----
+    hondo = np.clip(y - agua, 0, None)
+    vetas = grano(2560, 130, 17, 1.6)
+    plano = np.hypot((x - cx) / 3.9, y - toca)
+    pend = np.hypot((x - cx) / 3.9 ** 2, y - toca) / (plano + 1e-3)               # para que la línea mida igual por todos lados
+    cresta, vaiven = np.zeros((H, W), "float32"), np.zeros((H, W), "float32")
+    for i, rad in enumerate((40, 66, 98, 137, 184, 240, 306)):
+        e = (plano - rad) / pend
+        parte = .35 + .65 * np.clip(vetas * 1.6 - .2, 0, 1)
+        cresta += np.exp(-(e / (1.1 + .16 * i)) ** 2) * .74 ** i * parte
+        vaiven += np.exp(-(e / 16) ** 2) * np.sign(e) * .8 ** i
+    rx = x + (vetas - .5) * (14 + hondo * .34) + vaiven * 9
+    ry = agua - hondo / .60 + (vetas - .5) * 26 + vaiven * 14
+    espejo = lambda m: _toma(m, rx, ry)
+    en_agua = np.clip((y - agua) / 2, 0, 1)
+    pie = np.clip((H - 30 - y) / 300, 0, 1) ** 1.2
+    cielo = 1 - en_agua
+    luz_agua = (espejo(luz) * .62 + espejo(resplandor) * .45) * (.55 + .75 * vetas) * pie
+    viva_agua = espejo(viva) * .42 * (.3 + vetas) * pie
+    cerca = np.exp(-((x - cx) / 900) ** 2)
+
+    # ---- se compone ----
+    im = np.ones((H, W, 3), "float32") * noche
     def suma(m, color):
         nonlocal im
         im = im + m[..., None] * color
     def tapa(m, color):
         nonlocal im
         im = im * (1 - m[..., None]) + m[..., None] * color
-    fuera = np.clip(luna, 0, None)
-    borde_v = np.clip(np.minimum(y, H - y) / 210, 0, 1) ** 1.5             # arriba y abajo, un solo color
-    suma(np.exp(-fuera / 210) * .17 * borde_v, rojo)
-    suma(np.exp(-fuera / 55) * (.10 + .75 * n2 ** 2) * borde_v, rojo)
-    tapa(np.clip(.5 - luna / 3, 0, 1), noche * .28)
-    tapa(np.exp(-(luna / 3.6) ** 2) * .95, rojo * .55 + papel * .45)
-    h = y - (1010 - 150 * np.clip(np.abs(x - cx) / 1100, 0, 1)) + (n1 * .68 + n2 * .32 - .5) * 640
-    tapa(np.clip(h / 40, 0, 1) * .96, noche * .42)
-    suma((np.exp(-(h / 4.5) ** 2) * (.25 + .6 * n2) + np.exp(-np.abs(h) / 46) * .10) * np.clip((H - y - 60) / 230, 0, 1), rojo)
-    tapa(np.clip((y - (H - 200)) / 180, 0, 1) ** 1.3, noche)               # se apaga antes del borde
-    capa = Image.fromarray(np.clip(im, 0, 255).astype("uint8")).convert("RGBA").resize(l.im.size, Image.BICUBIC)
-    l.im.paste(capa)
-    # la cadena, ya cortada, cuelga de una esquina
+    tapa(en_agua * np.clip((H - y) / 170, 0, 1), noche * .55)
+    suma(luz * cielo + luz_agua * en_agua, rojo)
+    suma((resplandor * cielo) * .55, rojo)
+    suma(np.clip(aura - .5, 0, 1) * .55 * arriba * cielo, brasa)
+    # la luna: negra y entera; el aura solo le asoma por dentro del filo
+    dentro = np.clip(.5 - d, 0, 1)
+    tapa(dentro, noche * .26)
+    suma(dentro * (np.exp(d.clip(None, 0) / 13) * .30 + np.exp(d.clip(None, 0) / 60) * .07) * lado, rojo)
+    tapa(np.clip(filo * 1.05, 0, 1), brasa * 1.08)
+    suma(chispas * cielo * arriba, brasa)
+    suma(viva_agua * en_agua, brasa)
+    suma(cresta * (.24 + .52 * cerca) * en_agua * pie ** .6, rojo * .8 + papel * .12)
+    bruma = np.exp(-((y - agua) / (16 + 40 * humo)) ** 2) * cerca ** 1.5          # sin raya: el horizonte se pierde en bruma
+    suma(bruma * (.10 + .16 * humo), rojo)
+    im += az.uniform(-.9, .9, (H, W, 1)) * np.clip(np.minimum(y, H - y) / 60, 0, 1)[..., None]      # sin bandas de color
+    im = np.where(im > 200, 200 + (255 - 200) * (1 - np.exp(-(im - 200) / 55)), im)                  # las luces no se queman
+    l.im.paste(Image.fromarray(np.clip(im + .5, 0, 255).astype("uint8")).convert("RGBA").resize(l.im.size, Image.BICUBIC))
+
+    # ---- la cadena, tensa y a plomo: nace de la oscuridad de arriba y se hunde abajo ----
     S = l.im.width / W
-    az = random.Random(11)
     with tempfile.TemporaryDirectory() as tmp:
         es = []
         for t in (0, 1):
             eslabon(Path(tmp) / f"{t}.png", t, borde, c["texto"], c["acento"])
-            es.append(Image.open(Path(tmp) / f"{t}.png").convert("RGBA"))
-    paso, px, py, aire = 50., -30., 150., 100       # el aire permite que nazca fuera de la imagen
-    colgada = Image.new("RGBA", (l.im.width + int(2 * aire * S), l.im.height + int(2 * aire * S)), (0, 0, 0, 0))
-    for i in range(15):
-        a = .20 + .052 * i + (.0 if i < 13 else az.uniform(.2, .6))        # curva de peso
-        pieza = es[i % 2].resize((int(76 * S), int(38 * S)), Image.LANCZOS).rotate(-math.degrees(a), expand=True, resample=Image.BICUBIC)
-        colgada.alpha_composite(pieza, (int((px + aire) * S - pieza.width / 2), int((py + aire) * S - pieza.height / 2)))
-        px += paso * math.cos(a); py += paso * math.sin(a)
-    l.im.alpha_composite(colgada.crop((int(aire * S), int(aire * S), int(aire * S) + l.im.width, int(aire * S) + l.im.height)))
+            es.append(Image.open(Path(tmp) / f"{t}.png").convert("RGBA").resize((int(72 * S), int(36 * S)), Image.LANCZOS).rotate(-90, expand=True))
+    cadena = Image.new("RGBA", (int(80 * S), l.im.height), (0, 0, 0, 0))
+    for ini, sentido, cuantos in ((cy - r - 24, -1, 5), (cy + r + 24, 1, 7)):
+        for i in range(cuantos):
+            alto = int((ini + sentido * 48 * i) * S - es[0].height / 2)
+            if alto >= 0:
+                cadena.alpha_composite(es[i % 2], (int(40 * S - es[i % 2].width / 2), alto))
+    yy = np.arange(l.im.height) / S
+    vis = np.clip((yy - 24) / 130, 0, 1) * np.clip((toca + 4 - yy) / 60, 0, 1)
+    ca = np.asarray(cadena, "float32").copy()
+    junto = np.exp(-np.abs(np.abs(yy - cy) - r) / 70)[:, None, None]              # cerca de la luna toma su luz
+    ca[..., :3] = np.clip(ca[..., :3] * (.75 + .35 * junto) + rojo * .34 * junto, 0, 255)
+    ca[..., 3] *= vis[:, None]
+    cadena = Image.fromarray(ca.astype("uint8"))
+    sitio = (int((cx - 40) * S), 0)
+    aro = Image.new("RGBA", cadena.size, tuple(int(v) for v in rojo) + (0,))      # y lleva su propia aura
+    aro.putalpha(cadena.getchannel("A").filter(ImageFilter.GaussianBlur(7 * S)).point(lambda v: int(v * .55)))
+    l.im.alpha_composite(aro, sitio)
+    l.im.alpha_composite(cadena, sitio)
 
 
 # ---------- ilustración de la terminal ----------

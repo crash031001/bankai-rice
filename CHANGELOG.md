@@ -34,6 +34,10 @@ Este proyecto sigue [versionado semántico](https://semver.org/lang/es/).
   recuerda los suyos.
 - Fixed: switching the theme on failed when a workspace had a name instead of a number.
   Corregido: activar el tema fallaba si algún espacio de trabajo tenía nombre en vez de número.
+- Tensa Zangetsu lock screen redrawn as one scene: chain, black moon with the time inside, spiritual
+  pressure and its reflection in the water.
+  Bloqueo de Tensa Zangetsu redibujado como una sola escena: cadena, luna negra con la hora dentro,
+  presión espiritual y su reflejo en el agua.
 - Safe switching: packs are checked and rehearsed first, a failed or interrupted switch is undone,
   and your own tweaks are kept separately for each pack.
   Cambio seguro: se comprueba y ensaya antes, un cambio fallido o cortado se deshace, y tus retoques

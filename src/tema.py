@@ -248,6 +248,7 @@ def aplicar_paleta():
         cset("audio.sound_theme", json.dumps(tema_sonido))
     efectos.aplicar(c)
     preparar_liberacion(c, poner_fondo(c))
+    colocar_bloqueo(antes)
     JAPON_LUA.write_text(lua_japon(c))
     run("noctalia", "msg", "color-scheme-set", "custom", "BankaiRice")
     run("noctalia", "msg", "templates-apply")
@@ -345,23 +346,30 @@ def instalar_fuentes():
         run("fc-cache", "-f", str(FUENTES))
 
 def bloqueo(originales):
-    """Pantalla de bloqueo: hora en vertical, fecha y sello 時. Las cajas de clave no se tocan."""
+    """Pantalla de bloqueo: hora en vertical, fecha y sello 時; o la hora dentro del círculo que marque el fondo del paquete.
+    Las cajas de clave no se tocan."""
     logins = [w for w in originales if w.startswith("lockscreen-login-box@")]
+    circulo = PAQUETE["bloqueo"] if fondo_elegido() == "propio" else None
     nuevos = []
     for salida, ancho, alto in monitores():
-        for nom, cy, w, h, ajustes in (
-            ("hora", 300, 200, 300, {"format": "{:%H}\n{:%M}", "background": True, "background_color": "surface",
-                                    "background_opacity": 0.82, "background_radius": 6.0}),
-            ("fecha", 490, 208, 48, {"format": "{:%m月%d日}", "background": True, "background_color": "surface",
-                                    "background_opacity": 0.82, "background_radius": 6.0}),
-            ("sello", 570, 64, 64, {"format": "時", "color": "on_primary", "background_color": "primary",
-                                    "background_opacity": 0.95, "background_radius": 6.0, "shadow": False}),
-        ):
+        placa = {"background": True, "background_color": "surface", "background_opacity": 0.82, "background_radius": 6.0}
+        piezas = [("hora", ancho - 190, 300, 200, 300, {"format": "{:%H}\n{:%M}", "color": "on_surface", "shadow": True, **placa}),
+                  ("fecha", ancho - 190, 490, 208, 48, {"format": "{:%m月%d日}", "color": "on_surface", "shadow": True, **placa}),
+                  ("sello", ancho - 190, 570, 64, 64, {"format": "時", "color": "on_primary", "background_color": "primary",
+                                                       "background_opacity": 0.95, "background_radius": 6.0, "shadow": False})]
+        if circulo:      # el fondo se ve entero (sin recortar) y centrado en cada pantalla
+            e = min(ancho / fondo.W, alto / fondo.H)
+            x = ancho / 2 + (circulo["x"] - .5) * fondo.W * e
+            y, r = alto / 2 + (circulo["y"] - .5) * fondo.H * e, circulo["radio"] * fondo.H * e
+            libre = {"background": False, "shadow": False}
+            piezas = [("hora", x, y - .06 * r, 1.36 * r, .62 * r, {"format": "{:%H:%M}", "color": "on_surface", **libre}),
+                      ("fecha", x, y + .44 * r, .80 * r, .22 * r, {"format": "{:%m月%d日}", "color": "on_surface_variant", **libre})]
+        for nom, cx, cy, w, h, ajustes in piezas:
             wid = f"japon-{nom}-{salida}"
             nuevos.append(wid)
             t = f"lockscreen_widgets.widget.{wid}"
-            for k, v in (("type", "clock"), ("output", salida), ("cx", ancho - 190.0), ("cy", float(cy)),
-                         ("box_width", float(w)), ("box_height", float(h)), ("rotation", 0.0),
+            for k, v in (("type", "clock"), ("output", salida), ("cx", round(float(cx), 1)), ("cy", round(float(cy), 1)),
+                         ("box_width", round(float(w), 1)), ("box_height", round(float(h), 1)), ("rotation", 0.0),
                          ("placement_width", float(ancho)), ("placement_height", float(alto)), ("enabled", True)):
                 cset(f"{t}.{k}", json.dumps(v, ensure_ascii=False))
             comunes = {"background_padding": 8.0, "center_text": True, "font_family": "Shippori Mincho"}
@@ -372,6 +380,20 @@ def bloqueo(originales):
             cset(f'lockscreen_widgets.widget."{w}".enabled', "false")
     cset("lockscreen_widgets.widget_order", logins + nuevos)
     return nuevos
+
+
+def colocar_bloqueo(antes):
+    """Coloca la hora del bloqueo cuando cambian el fondo, el paquete o las pantallas (si no, respeta lo que hayas movido)."""
+    como = json.loads(json.dumps([PAQUETE["bloqueo"] if fondo_elegido() == "propio" else None, monitores()]))
+    if antes.get("bloqueo_como") == como:
+        return
+    nuevos, viejos = bloqueo(antes["bloqueo_orden"]), antes.get("bloqueo_japon", [])
+    for w in viejos:
+        if w not in nuevos:
+            cset(f"lockscreen_widgets.widget.{w}.enabled", "false")
+    antes["bloqueo_japon"] = nuevos + [w for w in viejos if w not in nuevos]
+    antes["bloqueo_como"] = como
+    paquetes.escribir(ESTADO, json.dumps(antes, ensure_ascii=False, indent=2))
 
 
 # ---------- banda "Bankai" en el centro de la barra (donde iba la hora) ----------
@@ -592,9 +614,6 @@ def activar():
         if valor is None:  # lo pone poner_fondo() junto con la paleta
             continue
         cset(ruta, valor)
-    nuevos = bloqueo(antes["bloqueo_orden"])
-    antes["bloqueo_japon"] = nuevos
-    paquetes.escribir(ESTADO, json.dumps(antes, ensure_ascii=False, indent=2))
     if dolphin.base_iconos():     # carpetas teñidas (si hay un tema de iconos compatible)
         gs_set("icon-theme", ICONOS)
         run("kwriteconfig6", "--file", "kdeglobals", "--group", "Icons", "--key", "Theme", ICONOS)

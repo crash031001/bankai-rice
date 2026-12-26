@@ -115,6 +115,10 @@ def leer(ident, claves_color=None):
     for k, archivo in (("reloj", "Reloj.qml"), ("espacio", "Espacio.qml")):
         if p.setdefault(k, False) not in (True, False) or p[k] and not (incluido and (d / archivo).is_file()):
             mal(f"«{k}» solo puede ser true en un paquete incluido que traiga {archivo}")
+    bl = p.setdefault("bloqueo", None)          # círculo del fondo propio donde va la hora: x en anchos, y y radio en altos
+    if bl is not None and not (isinstance(bl, dict) and set(bl) == {"x", "y", "radio"}
+                               and all(type(v) in (int, float) and .05 <= v <= .95 for v in bl.values())):
+        mal("«bloqueo» debe llevar x, y y radio, cada uno entre 0.05 y 0.95")
     ic = p.setdefault("iconos", ["cafe", "musica", "codigo"])
     if not isinstance(ic, list) or len(ic) > 4 or not all(isinstance(x, str) and (x in ICONOS or len(x) == 1 and x.isprintable() and x != ";") for x in ic):
         mal("«iconos» debe ser una lista de hasta 4 iconos incluidos o letras")

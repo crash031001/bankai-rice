@@ -160,6 +160,8 @@ Tensa Zangetsu trae además sus propias piezas de escritorio: una luna negra que
 cuyo filo rojo se llena con los minutos (clic: calendario y un pequeño Getsuga), cinco diseños para
 la barra y una imagen de terminal sin marco, sobre el fondo de tu propia terminal.
 Las notificaciones suenan a dos eslabones que se rozan y el kanji del espacio de trabajo se parte en dos.
+En el bloqueo la cadena es el cerrojo: sostiene una luna negra con la hora dentro y se hunde en el agua
+donde escribes la clave ([vista](docs/img/tensa-zangetsu-lock.jpg), simulada).
 
 **Animación:** cada paquete incluido tiene dos versiones, corta y extendida. Elige en el selector
 (pestaña *Animación*) o con `tema.py estilo minimo` / `tema.py estilo clasico`.

@@ -159,7 +159,9 @@ python3 tema.py paquete tensa-zangetsu   # switch
 Tensa Zangetsu also has its own desktop pieces: a black moon hanging from a chain, whose red edge
 fills with the minutes (click it for the calendar and a small Getsuga); five bar designs; and
 terminal art with no frame, on your terminal's own background. Notifications ring like two links
-touching, and the workspace kanji is cut in half as you switch.
+touching, and the workspace kanji is cut in half as you switch. On the lock screen the chain is the lock: it
+holds a black moon with the time inside and sinks into the water where you type your password
+([preview](docs/img/tensa-zangetsu-lock.jpg), mockup).
 
 **Animation:** every included pack has two versions, short and extended. Pick one in the selector
 (*Animación* tab) or with `tema.py estilo minimo` / `tema.py estilo clasico`.
