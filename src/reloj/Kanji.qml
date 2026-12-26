@@ -11,6 +11,7 @@ Scope {
     property string letra: ""
     property string pantalla: ""
     property bool visibleAhora: false
+    property string propio: ""      // paquete con su propio Espacio.qml; si no carga, el kanji de siempre
 
     FontLoader { id: fm; source: "mincho.ttf" }
 
@@ -43,8 +44,19 @@ Scope {
             color: "transparent"
             mask: Region {}
 
+            Loader {
+                id: suyo
+                anchors.fill: parent
+                active: k.propio !== ""
+                source: active ? "file://" + Quickshell.shellDir + "/../bankai/" + k.propio + "/Espacio.qml" : ""
+                onLoaded: { item.letra = Qt.binding(() => k.letra); item.fuente = fm.name }
+                Binding { target: suyo.item; property: "tema"; value: k.tema; when: suyo.item !== null }
+                Connections { target: suyo.item; function onFin() { k.visibleAhora = false } }
+            }
+            function empezar() { if (suyo.item) suyo.item.ir(); else anim.restart() }
             Text {
                 id: letra
+                visible: !suyo.item
                 anchors.centerIn: parent
                 text: k.letra
                 color: k.tema.acento
@@ -62,8 +74,8 @@ Scope {
                 NumberAnimation { target: letra; property: "opacity"; to: 0; duration: 130; easing.type: Easing.InCubic }
                 ScriptAction { script: k.visibleAhora = false }
             }
-            onMioChanged: if (mio) anim.restart()
-            Connections { target: k; function onLetraChanged() { if (win.mio) anim.restart() } }
+            onMioChanged: if (mio) empezar()
+            Connections { target: k; function onLetraChanged() { if (win.mio) win.empezar() } }
         }
     }
 }

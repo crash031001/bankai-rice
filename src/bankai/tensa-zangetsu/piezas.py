@@ -118,6 +118,18 @@ def clasico(poner, f, t):
     poner(3.60, t["taiko"](44, 1.4), .50)
 
 
+def aviso(t):
+    """Notificación: dos eslabones que se rozan y uno que se posa. Corto y sin estridencias."""
+    az = np.random.default_rng(3)
+    y = np.zeros(int(.75 * t["HZ"]))
+    for seg, nota, vol in ((0, 1480, .55), (.075, 1110, .8), (.19, 830, 1.0)):
+        x, i = _tintineo(t, az, nota), int(seg * t["HZ"])
+        y[i:i + len(x)] += x[:len(y) - i] * vol
+    x = t["_t"](.55)                                        # el metal que queda cantando, muy bajo
+    y[int(.19 * t["HZ"]):][:len(x)] += .22 * np.sin(2 * np.pi * 830 * x) * np.exp(-x * 7) * np.clip(x * 200, 0, 1)
+    return y
+
+
 PARTITURAS = {"minimo": minimo, "clasico": clasico}
 
 

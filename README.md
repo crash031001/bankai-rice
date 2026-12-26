@@ -114,7 +114,8 @@ python3 ~/.local/share/bankai-rice/tema.py iconos 侍 ~/Pictures/my-icon.svg
 python3 ~/.local/share/bankai-rice/tema.py iconos ninguno
 ```
 
-Built in: `cafe musica codigo juego libro corazon luna sol flor gato espada estrella`. You can also
+Built in: `cafe musica codigo juego libro corazon luna sol flor gato espada estrella
+cadena hoja llama`. You can also
 use any single kanji or letter, or your own SVG/PNG (it is tinted to match; use a transparent
 background). You can edit `~/.config/bankai-rice/iconos.txt` instead, one per line; the clock
 updates when you save.
@@ -157,7 +158,8 @@ python3 tema.py paquete tensa-zangetsu   # switch
 
 Tensa Zangetsu also has its own desktop pieces: a black moon hanging from a chain, whose red edge
 fills with the minutes (click it for the calendar and a small Getsuga); five bar designs; and
-terminal art with no frame, on your terminal's own background.
+terminal art with no frame, on your terminal's own background. Notifications ring like two links
+touching, and the workspace kanji is cut in half as you switch.
 
 **Animation:** every included pack has two versions, short and extended. Pick one in the selector
 (*Animación* tab) or with `tema.py estilo minimo` / `tema.py estilo clasico`.

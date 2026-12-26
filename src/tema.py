@@ -5,7 +5,7 @@ Al activar guarda una foto de lo que va a tocar en ~/.local/state/bankai-rice/an
 y al desactivar lo devuelve tal cual. Solo restaura esas claves: lo demás que cambies
 mientras el tema está puesto se conserva.
 """
-import hashlib, json, math, os, re, shutil, struct, subprocess, sys, tempfile, wave
+import hashlib, json, os, re, shutil, subprocess, sys, tempfile, wave
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -27,7 +27,6 @@ SONIDOS = H / ".local/share/sounds/bankai-rice"
 KANJI = "一二三四五六七八九十"
 ICONOS = dolphin.NOMBRE_ICONOS
 RELOJ = APP / "reloj/shell.qml"
-ICONOS_RELOJ = "cafe musica codigo juego libro corazon luna sol flor gato espada estrella".split()
 FUENTE = "Zen Kaku Gothic New"
 
 
@@ -176,6 +175,8 @@ def preparar_liberacion(c, bloqueo_info):
     cfg = {"acento": c["acento"], "tinta": mezcla(c["fondo"], "#000000", .35), "papel": papel, "base": c["fondo"], **bloqueo_info}
     if PAQUETE["reloj"]:
         cfg["reloj"] = PAQUETE["id"]
+    if PAQUETE["espacio"]:
+        cfg["espacio"] = PAQUETE["id"]
     if PAQUETE["animacion"]:
         cfg["propia"] = {"id": PAQUETE["id"], **PAQUETE["animacion"]}
         preparar_piezas(PAQUETE, cfg)
@@ -242,6 +243,9 @@ def aplicar_paleta():
     centro = re.findall(r"""['"]([^'"]+)['"]""", get(f"bar.{barra()}.center") or "")
     if centro and all(w.startswith("bankai") for w in centro):     # si has puesto ahí otra cosa, es tuya
         cset(f"bar.{barra()}.center", crear_bankai())
+    tema_sonido = crear_sonido()
+    if "bankai-rice" in (get("audio.sound_theme") or ""):     # si has elegido otro, se queda
+        cset("audio.sound_theme", json.dumps(tema_sonido))
     efectos.aplicar(c)
     preparar_liberacion(c, poner_fondo(c))
     JAPON_LUA.write_text(lua_japon(c))
@@ -306,24 +310,31 @@ def renombrar(kanji=True):
             run("hyprctl", "dispatch", f'hl.dsp.workspace.rename({{ workspace = {i}, name = "{nombre}" }})')
 
 def crear_sonido():
-    """Campanilla fūrin sintetizada (parciales que se apagan)."""
-    d = SONIDOS / "stereo"
-    d.mkdir(parents=True, exist_ok=True)
-    (SONIDOS / "index.theme").write_text(
-        "[Sound Theme]\nName=bankai-rice\nInherits=freedesktop\nDirectories=stereo\n\n[stereo]\nOutputProfile=stereo\n")
-    hz, dur = 44100, 1.6
-    muestras = bytearray()
-    for n in range(int(hz * dur)):
-        t = n / hz
-        v = sum(a * math.exp(-t * c) * math.sin(2 * math.pi * f * t)
-                for f, a, c in ((2093, .5, 3.2), (3146, .25, 4.5), (4409, .12, 6), (2101, .2, 2.6)))
-        v *= min(1, t * 400) * 0.35
-        muestras += struct.pack("<hh", *[int(v * 32767)] * 2)
-    wav = d / "base.wav"
+    """El aviso de las notificaciones: el del paquete o, si no trae, una campanilla fūrin. Devuelve el nombre del tema.
+    Cada paquete tiene el suyo: al cambiar de nombre, Noctalia no se queda con el sonido anterior."""
+    aviso = getattr(paquetes.piezas(PAQUETE), "aviso", None)
+    nombre = f"bankai-rice-{PAQUETE['id']}" if aviso else "bankai-rice"
+    destino = SONIDOS.with_name(nombre) / "stereo/message-new-instant.oga"
+    paquetes.escribir(destino.parents[1] / "index.theme",
+        f"[Sound Theme]\nName={nombre}\nInherits=freedesktop\nDirectories=stereo\n\n[stereo]\nOutputProfile=stereo\n")
+    destino.parent.mkdir(exist_ok=True)
+    onda = aviso(vars(sonido)) if aviso else campanilla()
+    onda = onda * .30 / (abs(onda).max() + 1e-9)
+    wav, listo = destino.with_name("base.wav"), destino.with_name("nuevo.oga")
     with wave.open(str(wav), "wb") as w:
-        w.setnchannels(2); w.setsampwidth(2); w.setframerate(hz); w.writeframes(bytes(muestras))
-    run("ffmpeg", "-loglevel", "error", "-y", "-i", str(wav), str(d / "message-new-instant.oga"))
+        w.setnchannels(2); w.setsampwidth(2); w.setframerate(sonido.HZ)
+        w.writeframes((onda.repeat(2) * 32767).astype("<i2").tobytes())
+    run("ffmpeg", "-loglevel", "error", "-y", "-i", str(wav), str(listo))
+    if listo.exists():
+        listo.replace(destino)
     wav.unlink()
+    return nombre
+
+def campanilla():
+    import numpy as np
+    t = sonido._t(1.6)
+    return sum(a * np.exp(-t * c) * np.sin(2 * np.pi * f * t)
+               for f, a, c in ((2093, .5, 3.2), (3146, .25, 4.5), (4409, .12, 6), (2101, .2, 2.6))) * np.clip(t * 400, 0, 1)
 
 def instalar_fuentes():
     FUENTES.mkdir(parents=True, exist_ok=True)
@@ -518,10 +529,7 @@ def inicializar():
                         "estela = si\nviento = si\nkanji = si\naura = si\ntransicion = si\n; velocidad: lenta · normal · rapida\nvelocidad = normal\n"
                         "; estilo de la liberación: minimo · clasico\nestilo = minimo\n; monitor del reloj colgante (vacío = la pantalla del portátil)\nmonitor =\n"),
         ("bankai-nombre.txt", f"; Nombre de tu Bankai: kanji en la primera línea, lectura en la segunda.\n{PAQUETE['nombre']}\n{PAQUETE['lectura']}\n"),
-        ("iconos.txt", "; Iconos de la tira del reloj: uno por línea, hasta cuatro. Se ven al guardar.\n"
-                       "; Incluidos: " + " ".join(ICONOS_RELOJ) + "\n"
-                       "; También: un kanji o letra (侍), la ruta de una imagen (~/Imágenes/mi.svg) o \"ninguno\".\n"
-                       "cafe\nmusica\ncodigo\n"),
+        ("iconos.txt", paquetes.texto_iconos(PAQUETE)),
         ("bankai.txt", "1\n" if PAQUETE["barra"] else "4\n")):
         if not (CONF / nombre).exists():
             (CONF / nombre).write_text(texto)
@@ -536,7 +544,7 @@ def elegir_iconos(lista):
     validos = []
     for x in lista:
         ruta = Path(os.path.expanduser(x))
-        if x in ICONOS_RELOJ or x == "ninguno" or len(x) == 1:
+        if x in paquetes.ICONOS or x == "ninguno" or len(x) == 1:
             validos.append(x)
         elif ruta.is_file():
             validos.append(str(ruta.resolve()))
@@ -564,7 +572,6 @@ def activar():
         if f.exists() and not (copias / f.name).exists():
             shutil.copy(f, copias / f.name)
     instalar_fuentes()
-    crear_sonido()
     if not ESTADO.exists():  # nunca pisar la foto original
         ESTADO.parent.mkdir(parents=True, exist_ok=True)
         paquetes.escribir(ESTADO, json.dumps(foto(), ensure_ascii=False, indent=2))
@@ -688,6 +695,8 @@ def cambiar_paquete(ident):
             m, c = paquetes.piezas(nuevo), resolver({**BASE, **nuevo["colores"]})
             if m:
                 m.crear(tmp, {"acento": c["acento"], "tinta": c["fondo"], "papel": c["texto"]})
+            if hasattr(m, "aviso"):
+                m.aviso(vars(sonido))
             if hasattr(m, "ilustrar"):
                 m.ilustrar(c, Path(tmp) / "terminal.png")
             if nuevo["fondo"] == "propio":

@@ -39,6 +39,8 @@
   },
   "ventanas": { "redondeo": 0, "hueco": 5, "margen": 12, "borde": 1, "ritmo": 3 },
   "reloj": true,
+  "espacio": true,
+  "iconos": ["luna", "cadena", "hoja"],
   "barra": [
     { "nombre": "Un tajo", "piezas": [
       { "texto": "天 鎖", "color": "on_surface" }, { "texto": "╱", "color": "primary" }, { "texto": "斬 月", "color": "on_surface" } ] },

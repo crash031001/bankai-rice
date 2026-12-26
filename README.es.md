@@ -115,7 +115,8 @@ python3 ~/.local/share/bankai-rice/tema.py iconos 侍 ~/Imágenes/mi-icono.svg
 python3 ~/.local/share/bankai-rice/tema.py iconos ninguno
 ```
 
-Incluidos: `cafe musica codigo juego libro corazon luna sol flor gato espada estrella`. También
+Incluidos: `cafe musica codigo juego libro corazon luna sol flor gato espada estrella
+cadena hoja llama`. También
 vale cualquier kanji o letra, o tu propio SVG/PNG (se tiñe a juego; usa fondo transparente). Puedes
 editar `~/.config/bankai-rice/iconos.txt` en su lugar, uno por línea; el reloj cambia al guardar.
 
@@ -158,6 +159,7 @@ python3 tema.py paquete tensa-zangetsu   # cambiar
 Tensa Zangetsu trae además sus propias piezas de escritorio: una luna negra que cuelga de una cadena y
 cuyo filo rojo se llena con los minutos (clic: calendario y un pequeño Getsuga), cinco diseños para
 la barra y una imagen de terminal sin marco, sobre el fondo de tu propia terminal.
+Las notificaciones suenan a dos eslabones que se rozan y el kanji del espacio de trabajo se parte en dos.
 
 **Animación:** cada paquete incluido tiene dos versiones, corta y extendida. Elige en el selector
 (pestaña *Animación*) o con `tema.py estilo minimo` / `tema.py estilo clasico`.

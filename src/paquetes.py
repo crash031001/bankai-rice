@@ -15,7 +15,8 @@ ACTIVO = CONF / "paquete.txt"
 DIARIO = STATE / "cambio.json"             # existe solo mientras se está cambiando
 DE_FABRICA = "yozakura-issen"
 # lo que cada paquete tiene por separado
-ARCHIVOS = ("colores.txt", "bankai-nombre.txt", "fondo-bloqueo.txt", "bankai.txt")
+ARCHIVOS = ("colores.txt", "bankai-nombre.txt", "fondo-bloqueo.txt", "bankai.txt", "iconos.txt")
+ICONOS = "cafe musica codigo juego libro corazon luna sol flor gato espada estrella cadena hoja llama".split()     # los del reloj
 ID = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
 COLOR = re.compile(r"#[0-9a-fA-F]{6}")
 VENTANAS = {"redondeo": (0, 30, 2), "hueco": (0, 40, 6), "margen": (0, 80, 14), "borde": (0, 10, 1), "ritmo": (1, 10, 4)}
@@ -111,8 +112,12 @@ def leer(ident, claves_color=None):
                 mal(f"falta {archivo}")
         if not (d / "piezas.py").is_file():
             mal("falta piezas.py")
-    if p.setdefault("reloj", False) not in (True, False) or p["reloj"] and not (incluido and (d / "Reloj.qml").is_file()):
-        mal("«reloj» solo puede ser true en un paquete incluido que traiga Reloj.qml")
+    for k, archivo in (("reloj", "Reloj.qml"), ("espacio", "Espacio.qml")):
+        if p.setdefault(k, False) not in (True, False) or p[k] and not (incluido and (d / archivo).is_file()):
+            mal(f"«{k}» solo puede ser true en un paquete incluido que traiga {archivo}")
+    ic = p.setdefault("iconos", ["cafe", "musica", "codigo"])
+    if not isinstance(ic, list) or len(ic) > 4 or not all(isinstance(x, str) and (x in ICONOS or len(x) == 1 and x.isprintable() and x != ";") for x in ic):
+        mal("«iconos» debe ser una lista de hasta 4 iconos incluidos o letras")
     b = p.setdefault("barra", [])
     if not isinstance(b, list) or len(b) > 9 or not all(map(_diseno_valido, b)):
         mal("«barra» debe ser una lista de hasta 9 diseños: nombre y de 1 a 5 piezas con texto corto y colores del tema")
@@ -196,6 +201,13 @@ def recuperar():
     return True
 
 
+def texto_iconos(p):
+    return ("; Iconos del reloj: uno por línea, hasta cuatro. Se ven al guardar.\n"
+            "; Incluidos: " + " ".join(ICONOS) + "\n"
+            "; También: un kanji o letra (侍), la ruta de una imagen (~/Imágenes/mi.svg) o \"ninguno\".\n"
+            + "\n".join(p["iconos"] or ["ninguno"]) + "\n")
+
+
 def cambiar(nuevo, colores_txt, aplicar):
     """Pone «nuevo». colores_txt: su colores.txt de fábrica. aplicar(): True si el escritorio lo aceptó.
     Si algo falla, devuelve los archivos y el escritorio a como estaban."""
@@ -204,6 +216,7 @@ def cambiar(nuevo, colores_txt, aplicar):
     escribir(DIARIO, json.dumps(antes, ensure_ascii=False))
     defecto = {"colores.txt": colores_txt,
                "bankai-nombre.txt": f"; Nombre de tu Bankai: kanji en la primera línea, lectura en la segunda.\n{nuevo['nombre']}\n{nuevo['lectura']}\n",
+               "iconos.txt": texto_iconos(nuevo),
                "bankai.txt": "1\n" if nuevo["barra"] else "4\n",
                "fondo-bloqueo.txt": "; Fondo de la pantalla de bloqueo con el tema puesto. Última línea:\n"
                                     "; propio (el del paquete, si trae) · luna · enso · sakura · seleccionado (el de Noctalia) · /ruta/a/tu/imagen\n"

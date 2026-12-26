@@ -27,6 +27,11 @@ Este proyecto sigue [versionado semántico](https://semver.org/lang/es/).
   un clic cambia el diseño. `tema.py bankai` los enumera y `bankai siguiente` pasa al próximo.
 - The login animation could be cut short at 9 s while the desktop was still loading.
   La animación de entrada podía cortarse a los 9 s con el escritorio aún cargando.
+- Tensa Zangetsu also gets its own notification sound, a workspace kanji cut by a slash and its own
+  clock icons. New icons for everyone: `cadena`, `hoja`, `llama`. Each pack remembers its icons.
+  Tensa Zangetsu tiene además su sonido de notificación, el kanji del espacio de trabajo partido de un
+  tajo y sus iconos de reloj. Iconos nuevos para todos: `cadena`, `hoja`, `llama`. Cada paquete
+  recuerda los suyos.
 - Safe switching: packs are checked and rehearsed first, a failed or interrupted switch is undone,
   and your own tweaks are kept separately for each pack.
   Cambio seguro: se comprueba y ensaya antes, un cambio fallido o cortado se deshace, y tus retoques

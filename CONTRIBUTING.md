@@ -18,7 +18,7 @@ Todo cambio debe poder deshacerse: lo que `activar` modifique, `desactivar` lo t
 
 A pack is a folder with a `paquete.json` · Un paquete es una carpeta con un `paquete.json`:
 `formato` (1), `nombre`, `lectura`, `descripcion`, `colores`, `fondo`, `ventanas`, `animacion`,
-`barra` (up to · hasta 9 `{nombre, piezas: [{texto, color, letra?, placa?, filo?}]}`), `terminal` (`lema`, `color`, `sobrio`), `reloj`.
+`barra` (up to · hasta 9 `{nombre, piezas: [{texto, color, letra?, placa?, filo?}]}`), `terminal` (`lema`, `color`, `sobrio`), `iconos`, `reloj`, `espacio`.
 See · Mira `src/bankai/tensa-zangetsu/`.
 
 - **Your own, data only · Propio, solo datos:** `~/.config/bankai-rice/paquetes/my-pack/paquete.json`.
@@ -26,7 +26,7 @@ See · Mira `src/bankai/tensa-zangetsu/`.
 - **Included in the project, may have code · Incluido en el proyecto, puede llevar código:**
   `src/bankai/`, with `EscenaMinima.qml` (`minimo`, short) and `Escena.qml` (`clasico`, extended) (`t` in seconds; it must rest cleanly at `pausa`, be fully
   transparent at `fin`), `Reloj.qml` (needs `fecha`, `tema`, `iconos`, `zona`, `pulsado()`, `mecer()`,
-  `respirar()`; nothing may animate at rest) and `piezas.py` (`crear`, optional `PARTITURAS`, `fondo`, `ilustrar`). It is reviewed before merging · Se revisa antes de aceptarlo.
+  `respirar()`; nothing may animate at rest), `Espacio.qml` (`letra`, `fuente`, `tema`, `ir()`, `fin()`) and `piezas.py` (`crear`, optional `PARTITURAS`, `aviso`, `fondo`, `ilustrar`). It is reviewed before merging · Se revisa antes de aceptarlo.
 - Original art only: no screenshots, logos or audio from the anime ·
   Solo arte original: sin capturas, logos ni audio del anime.
 

@@ -20,11 +20,12 @@ ShellRoot {
         path: Quickshell.shellDir + "/../liberacion/config.json"
         watchChanges: true
         onFileChanged: reload()
-        onLoaded: { try { const c = JSON.parse(text()); root.tema = { acento: c.acento, fondo: c.base, texto: c.papel }; root.propio = c.reloj ?? "" } catch (x) {} }
+        onLoaded: { try { const c = JSON.parse(text()); root.tema = { acento: c.acento, fondo: c.base, texto: c.papel }; root.propio = c.reloj ?? ""; root.espacio = c.espacio ?? "" } catch (x) {} }
     }
 
     property string propio: ""      // paquete que trae su reloj; si no carga, se usa la tira de siempre
     property string roto: ""
+    property string espacio: ""     // paquete que trae su kanji de espacio de trabajo
     readonly property bool conPropio: propio !== "" && propio !== roto
 
     // Iconos de la tira: uno por línea, hasta cuatro. Se actualizan al guardar.
@@ -43,7 +44,7 @@ ShellRoot {
     SystemClock { id: reloj; precision: SystemClock.Minutes }
 
     Efectos { id: efectos }
-    Kanji { encendido: efectos.kanji; tema: root.tema }
+    Kanji { encendido: efectos.kanji; tema: root.tema; propio: root.espacio }
 
     Variants {
         model: root.pantalla ? [root.pantalla] : []

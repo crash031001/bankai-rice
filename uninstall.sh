@@ -17,7 +17,7 @@ quitar_gancho() { # archivo  patrón-de-la-línea
 quitar_gancho "$HOME/.config/hypr/hyprland.lua" 'require("bankai-rice")'
 quitar_gancho "$HOME/.config/kitty/kitty.conf" '^globinclude bankai-rice'
 rm -f "$HOME/.local/share/applications"/bankai-rice*.desktop "$HOME/.config/noctalia/palettes/BankaiRice.json"
-rm -rf "$HOME/.local/share/fonts/bankai-rice" "$HOME/.local/share/sounds/bankai-rice" "$APP"
+rm -rf "$HOME/.local/share/fonts/bankai-rice" "$HOME/.local/share/sounds"/bankai-rice* "$APP"
 command -v fc-cache >/dev/null && fc-cache -f >/dev/null
 if [ "${1:-}" = "--purge" ]; then
     rm -rf "$HOME/.config/bankai-rice" "$ESTADO"
