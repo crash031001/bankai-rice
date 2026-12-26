@@ -402,7 +402,7 @@ def poner_fondo(c):
     cset("wallpaper.fill_color", json.dumps("" if info["estirar"] else info["relleno"]))
     return info
 
-BANKAI_TXT = CONF / "bankai.txt"   # número del diseño elegido (1-4)
+BANKAI_TXT = CONF / "bankai.txt"   # clave del diseño elegido (ver disenos)
 _BASE = {"type": "custom_button", "show_glyph": False, "scale": 1.4, "interactive": False}  # sin hover ni clic
 BANKAI = {
     # 1 · Banda: bloque del color de acento
@@ -426,17 +426,32 @@ BANKAI = {
                                        ("bankai4_hoja", "━━━━━━━━━╸", "primary"))},
 }
 
-if PAQUETE["barra"]:      # el diseño que trae el paquete; lo que no es su nombre va más apretado
-    BANKAI["propio"] = {f"bankai_{PAQUETE['id'].replace('-', '_')}_{i}": {"label": x["texto"], "font_family": "Shippori Mincho",
-                        "font_weight": 700, "color": x["color"]} for i, x in enumerate(PAQUETE["barra"])}
+NOMBRES_BANKAI = {"1": "Banda", "2": "Sello y firma", "3": "Tinta", "4": "Zanpakutō"}
 
-def bankai_elegido():
-    n = BANKAI_TXT.read_text().strip() if BANKAI_TXT.exists() else "4"
-    return n if n in BANKAI else "propio" if "propio" in BANKAI else "4"
+def disenos(p):
+    """{clave: (nombre, widgets)}: los del paquete van del 1 en adelante; los clásicos están siempre."""
+    propios = {}
+    for n, d in enumerate(p["barra"], 1):
+        w = {}
+        for i, x in enumerate(d["piezas"]):
+            w[f"bankai_{p['id'].replace('-', '_')}_{n}_{i}"] = a = {
+                "label": x["texto"], "color": x["color"],
+                "font_weight": 400 if x.get("letra") == "pincel" else 700,     # el pincel en negrita se empasta
+                "font_family": "Yuji Syuku" if x.get("letra") == "pincel" else "Shippori Mincho"}
+            if "placa" in x or "filo" in x:
+                a.update(capsule=True, capsule_fill=x.get("placa", "surface_container"), capsule_radius=0.0, capsule_padding=14.0)
+            if "filo" in x:
+                a["capsule_border"] = x["filo"]
+        propios[str(n)] = (d["nombre"], w)
+    return {**propios, **{("clasico-" if propios else "") + k: (NOMBRES_BANKAI[k], w) for k, w in BANKAI.items()}}
+
+def bankai_elegido(p=PAQUETE):
+    n = BANKAI_TXT.read_text().strip() if BANKAI_TXT.exists() else ""
+    return n if n in disenos(p) else "1" if p["barra"] else "4"
 
 def crear_bankai():
     """Crea los widgets del diseño elegido y devuelve el valor para el centro de la barra."""
-    diseno = BANKAI[bankai_elegido()]
+    diseno = disenos(PAQUETE)[bankai_elegido()][1]
     for nombre, ajustes in diseno.items():
         for k, v in {**_BASE, **ajustes}.items():
             cset(f"widget.{nombre}.{k}", json.dumps(v, ensure_ascii=False))
@@ -505,7 +520,7 @@ def inicializar():
                        "; Incluidos: " + " ".join(ICONOS_RELOJ) + "\n"
                        "; También: un kanji o letra (侍), la ruta de una imagen (~/Imágenes/mi.svg) o \"ninguno\".\n"
                        "cafe\nmusica\ncodigo\n"),
-        ("bankai.txt", "propio\n" if PAQUETE["barra"] else "4\n")):
+        ("bankai.txt", "1\n" if PAQUETE["barra"] else "4\n")):
         if not (CONF / nombre).exists():
             (CONF / nombre).write_text(texto)
     fondo_elegido()
@@ -620,11 +635,23 @@ def desactivar():
 
 
 def elegir_bankai(n):
-    if n not in BANKAI:
-        sys.exit("Elige un diseño: " + ", ".join(BANKAI) + ".")
-    BANKAI_TXT.write_text(n + "\n")
+    """Sin nada, enumera los diseños; «siguiente» pasa al próximo."""
+    todos, puesto = disenos(PAQUETE), bankai_elegido()
+    if not n:
+        for k, (nombre, w) in todos.items():
+            print("●" if k == puesto else "○", f"{k:<10} {nombre:<14}", " ".join(x["label"].strip() for x in w.values()))
+        return
+    if n == "siguiente":
+        claves = list(todos)
+        n = claves[(claves.index(puesto) + 1) % len(claves)]
+    if n not in todos:
+        sys.exit("Ese diseño no existe. Elige: " + ", ".join(todos) + " o siguiente.")
+    if ESTADO.exists() and subprocess.run(["noctalia", "msg", "status"], capture_output=True).returncode:
+        sys.exit("No se ha cambiado nada: Noctalia no responde.")
+    paquetes.escribir(BANKAI_TXT, n + "\n")
     if ESTADO.exists():
         cset(f"bar.{barra()}.center", crear_bankai())
+    print(f"Barra: {todos[n][0]}" + ("" if ESTADO.exists() else ". Se verá al activar el tema."))
 
 
 def cambiar_paquete(ident):

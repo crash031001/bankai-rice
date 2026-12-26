@@ -40,9 +40,18 @@
   "ventanas": { "redondeo": 0, "hueco": 5, "margen": 12, "borde": 1, "ritmo": 3 },
   "reloj": true,
   "barra": [
-    { "texto": "天 鎖", "color": "on_surface" },
-    { "texto": "╱", "color": "primary" },
-    { "texto": "斬 月", "color": "on_surface" }
+    { "nombre": "Un tajo", "piezas": [
+      { "texto": "天 鎖", "color": "on_surface" }, { "texto": "╱", "color": "primary" }, { "texto": "斬 月", "color": "on_surface" } ] },
+    { "nombre": "Hoja negra", "piezas": [
+      { "texto": "◯━◯━┃", "color": "on_surface_variant", "letra": "pincel" }, { "texto": "天鎖斬月", "color": "on_surface" },
+      { "texto": "━━━━━━━━", "color": "primary", "letra": "pincel" } ] },
+    { "nombre": "Cadena rota", "piezas": [
+      { "texto": "◯━◯━◯", "color": "on_surface_variant", "letra": "pincel" }, { "texto": "天鎖斬月", "color": "on_surface", "letra": "pincel" },
+      { "texto": "━  ◯", "color": "primary", "letra": "pincel" } ] },
+    { "nombre": "Contraluz", "piezas": [
+      { "texto": "天鎖斬月", "color": "surface", "letra": "pincel", "placa": "on_surface" } ] },
+    { "nombre": "Getsuga", "piezas": [
+      { "texto": "月牙天衝", "color": "on_surface", "letra": "pincel", "placa": "surface_container", "filo": "primary" } ] }
   ],
   "terminal": { "lema": "un solo tajo", "color": "red", "sobrio": true },
   "animacion": { "pausa": 1.10, "corte": 1.62, "fin": 2.50 }

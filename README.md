@@ -27,7 +27,7 @@ turn it on for the whole look, turn it off and your desktop goes back to how it 
   |---|---|---|
   | ![luna](docs/img/wallpaper-luna.png) | ![enso](docs/img/wallpaper-enso.png) | ![sakura](docs/img/wallpaper-sakura.png) |
 
-- **Bankai band** in the middle of the bar (four designs).
+- **Bankai band** in the middle of the bar (several designs per Bankai).
 
   ![bar designs](docs/img/bar-designs.png)
 
@@ -83,7 +83,7 @@ The interface and setting names are in Spanish. Everything lives in `~/.config/b
 | `colores.txt` | every color (or use **Bankai Rice Colors** in the app menu) |
 | `bankai-nombre.txt` | the name of *your* Bankai (classic style) |
 | `fondo-bloqueo.txt` | `luna`, `enso`, `sakura`, `seleccionado` or a path to your image |
-| `bankai.txt` | bar design, 1 to 4 |
+| `bankai.txt` | bar design (or use **Bankai Rice Selector**, *Barra* tab) |
 | `iconos.txt` | icons on the clock strip |
 
 | `efectos.txt` key | Values |
@@ -98,7 +98,8 @@ The interface and setting names are in Spanish. Everything lives in `~/.config/b
 cd ~/.local/share/bankai-rice
 python3 liberar.py          # preview the animation
 python3 tema.py fondo enso  # change the lock wallpaper
-python3 tema.py bankai 2    # change the bar design
+python3 tema.py bankai      # list the bar designs
+python3 tema.py bankai 2    # use one (or: bankai siguiente, the next one)
 ```
 
 ### Clock strip icons
@@ -155,8 +156,13 @@ python3 tema.py paquete tensa-zangetsu   # switch
 ![Tensa Zangetsu: terminal art, desktop clock and bar](docs/img/tensa-zangetsu-desktop.png)
 
 Tensa Zangetsu also has its own desktop pieces: a black moon hanging from a chain, whose red edge
-fills with the minutes (click it for the calendar and a small Getsuga); a bar mark cut in two; and
+fills with the minutes (click it for the calendar and a small Getsuga); five bar designs; and
 terminal art with no frame, on your terminal's own background.
+
+**Bar design:** open **Bankai Rice Selector**, *Barra* tab, and click one. It changes right away, and
+each Bankai remembers its own. The four classic designs work with every pack.
+
+![Bar designs in the selector](docs/img/bar-selector.png)
 
 A pack is checked before anything changes; if a switch fails or is interrupted, you stay on the
 previous one. Your colors, name and wallpaper are kept separately for each pack. The Tensa Zangetsu

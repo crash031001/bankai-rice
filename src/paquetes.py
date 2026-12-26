@@ -45,6 +45,17 @@ def contraste(a, b):
     return (x + .05) / (y + .05)
 
 
+COLORES_BARRA = ("primary", "on_primary", "secondary", "tertiary", "surface", "surface_container", "on_surface", "on_surface_variant")
+
+
+def _diseno_valido(d):
+    corto = lambda x, n: isinstance(x, str) and 0 < len(x) <= n and x.isprintable()
+    return (isinstance(d, dict) and corto(d.get("nombre"), 24) and isinstance(d.get("piezas"), list) and 1 <= len(d["piezas"]) <= 5
+            and all(isinstance(x, dict) and corto(x.get("texto"), 24) and x.get("color") in COLORES_BARRA
+                    and x.get("letra", "mincho") in ("mincho", "pincel")
+                    and all(x[k] in COLORES_BARRA for k in ("placa", "filo") if k in x) for x in d["piezas"]))
+
+
 def leer(ident, claves_color=None):
     """Devuelve el paquete ya comprobado o lanza PaqueteInvalido con el motivo."""
     def mal(por):
@@ -97,11 +108,9 @@ def leer(ident, claves_color=None):
                 mal(f"falta {archivo}")
     if p.setdefault("reloj", False) not in (True, False) or p["reloj"] and not (incluido and (d / "Reloj.qml").is_file()):
         mal("«reloj» solo puede ser true en un paquete incluido que traiga Reloj.qml")
-    b = p.setdefault("barra", None)
-    if b is not None and not (isinstance(b, list) and 1 <= len(b) <= 5 and all(
-            isinstance(x, dict) and isinstance(x.get("texto"), str) and 0 < len(x["texto"]) <= 24 and x["texto"].isprintable()
-            and x.get("color") in ("primary", "secondary", "tertiary", "on_surface", "on_surface_variant") for x in b)):
-        mal("«barra» debe ser de 1 a 5 textos cortos con un color del tema")
+    b = p.setdefault("barra", [])
+    if not isinstance(b, list) or len(b) > 9 or not all(map(_diseno_valido, b)):
+        mal("«barra» debe ser una lista de hasta 9 diseños: nombre y de 1 a 5 piezas con texto corto y colores del tema")
     t = p.setdefault("terminal", {})
     if not isinstance(t, dict) or t.setdefault("color", "yellow") not in ("red", "green", "yellow", "blue", "magenta", "cyan", "white") \
             or not isinstance(t.setdefault("lema", "tu espada está lista"), str) or len(t["lema"]) > 40 or not t["lema"].isprintable() or set("{}") & set(t["lema"] + p["nombre"]) \
@@ -190,7 +199,7 @@ def cambiar(nuevo, colores_txt, aplicar):
     escribir(DIARIO, json.dumps(antes, ensure_ascii=False))
     defecto = {"colores.txt": colores_txt,
                "bankai-nombre.txt": f"; Nombre de tu Bankai: kanji en la primera línea, lectura en la segunda.\n{nuevo['nombre']}\n{nuevo['lectura']}\n",
-               "bankai.txt": "propio\n" if nuevo["barra"] else "4\n",
+               "bankai.txt": "1\n" if nuevo["barra"] else "4\n",
                "fondo-bloqueo.txt": "; Fondo de la pantalla de bloqueo con el tema puesto. Última línea:\n"
                                     "; propio (el del paquete, si trae) · luna · enso · sakura · seleccionado (el de Noctalia) · /ruta/a/tu/imagen\n"
                                     f"{nuevo['fondo']}\n"}

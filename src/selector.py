@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Ventana para elegir tu Bankai. Todo el trabajo (y la marcha atrás) lo hace tema.py."""
+"""Ventana para elegir tu Bankai y el diseño de la barra. Todo el trabajo (y la marcha atrás) lo hace tema.py."""
 import subprocess, sys, threading
 from pathlib import Path
 import gi
 gi.require_version("Gtk", "4.0")
-from gi.repository import GLib, Gtk, Pango
+from gi.repository import Gdk, GLib, Gtk, Pango
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import tema as J
 from paquetes import activo, listar
@@ -12,13 +12,20 @@ from paquetes import activo, listar
 
 class Ventana(Gtk.ApplicationWindow):
     def __init__(self, app):
-        super().__init__(application=app, title="Elige tu Bankai", default_width=620, default_height=720)
+        super().__init__(application=app, title="Elige tu Bankai", default_width=800, default_height=700)
         caja = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin_top=14, margin_bottom=14, margin_start=14, margin_end=14)
         self.set_child(caja)
-        rollo = Gtk.ScrolledWindow(vexpand=True)
-        self.lista = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
-        rollo.set_child(self.lista)
-        caja.append(rollo)
+        pila = Gtk.Stack(vexpand=True)
+        caja.append(Gtk.StackSwitcher(stack=pila, halign=Gtk.Align.CENTER))
+        self.lista, self.barras = (Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=n) for n in (18, 8))
+        for nombre, titulo, hoja in (("bankai", "Bankai", self.lista), ("barra", "Barra", self.barras)):
+            rollo = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
+            rollo.set_child(hoja)
+            pila.add_titled(rollo, nombre, titulo)
+        self.pila = pila
+        self.estilo = Gtk.CssProvider()
+        Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), self.estilo, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        caja.append(pila)
         self.estado = Gtk.Label(xalign=0, wrap=True)
         caja.append(self.estado)
         self.botones = []
@@ -28,8 +35,60 @@ class Ventana(Gtk.ApplicationWindow):
         for por in malos.values():
             self.lista.append(Gtk.Label(label=f"No se puede usar — {por}", xalign=0, wrap=True))
         self.marcar()
+        self.pintar_barras()
         self.estado.set_text("Se guardan aparte tus colores, nombre y fondo de cada Bankai." if J.ESTADO.exists()
                              else "El tema está desactivado: tu elección se verá al activarlo.")
+
+    def pintar_barras(self):
+        """Los diseños del Bankai puesto, dibujados con sus colores; un clic lo pone."""
+        while hijo := self.barras.get_first_child():
+            self.barras.remove(hijo)
+        p = activo()
+        c = J.resolver({**J.BASE, **p["colores"], **J.leer_colores()})
+        color = {"primary": c["acento"], "on_primary": c["sobre_acento"], "secondary": c["secundario"], "tertiary": c["terciario"],
+                 "surface": c["fondo"], "surface_container": c["panel"], "on_surface": c["texto"], "on_surface_variant": c["texto_suave"]}
+        self.estilo.load_from_data(
+            f".muestra {{ background: {color['surface']}; padding: 5px 12px; }}"
+            + "".join(f".placa-{k} {{ background: {v}; padding: 1px 13px; border: 1px solid {v}; }}" for k, v in color.items())
+            + "".join(f".filo-{k} {{ border-color: {v}; }}" for k, v in color.items()), -1)
+        self.barras.append(Gtk.Label(label=f"Diseños para {p['nombre']}. Cada Bankai recuerda el suyo.", xalign=0, wrap=True))
+        rejilla = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, min_children_per_line=2, max_children_per_line=2,
+                              homogeneous=True, column_spacing=10, row_spacing=10)
+        self.barras.append(rejilla)
+        puesto, grupo, self.disenos = J.bankai_elegido(p), None, {}
+        for clave, (nombre, piezas) in J.disenos(p).items():
+            muestra = Gtk.Box(spacing=6, halign=Gtk.Align.CENTER)
+            for w in piezas.values():
+                t = Gtk.Label(valign=Gtk.Align.CENTER)
+                t.set_markup(f'<span font_family="{w["font_family"]}" size="12pt" weight="{w["font_weight"]}" '
+                             f'color="{color[w["color"]]}">{GLib.markup_escape_text(w["label"])}</span>')
+                if w.get("capsule"):
+                    t.add_css_class("placa-" + w["capsule_fill"])
+                    if "capsule_border" in w:
+                        t.add_css_class("filo-" + w["capsule_border"])
+                muestra.append(t)
+            marco = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+            fondo = Gtk.Box(height_request=44)
+            fondo.add_css_class("muestra")
+            muestra.set_hexpand(True)
+            fondo.append(muestra)
+            marco.append(fondo)
+            b = Gtk.CheckButton(label=nombre, group=grupo, active=clave == puesto)
+            grupo = grupo or b
+            b.connect("toggled", self.elegir_barra, clave)
+            toque = Gtk.GestureClick()
+            toque.connect("released", lambda _g, _n, _x, _y, b=b: b.get_sensitive() and b.set_active(True))
+            fondo.add_controller(toque)
+            fondo.set_cursor(Gdk.Cursor.new_from_name("pointer"))
+            marco.append(b)
+            self.disenos[clave] = b
+            rejilla.append(marco)
+        for i in range(len(self.disenos)):      # el foco del teclado va al botón, no al hueco que lo contiene
+            rejilla.get_child_at_index(i).set_focusable(False)
+
+    def elegir_barra(self, b, clave):
+        if b.get_active():
+            self.ordenar("bankai", clave)
 
     def ficha(self, p):
         f = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
@@ -60,17 +119,23 @@ class Ventana(Gtk.ApplicationWindow):
         for i, b in self.botones:
             b.set_label("Puesto" if i == puesto else "Usar")
             b.set_sensitive(not ocupado and i != puesto)
+        self.barras.set_sensitive(not ocupado)
 
     def elegir(self, _b, ident):
+        self.ordenar("paquete", ident)
+
+    def ordenar(self, *orden):
         self.marcar(ocupado=True)
         self.estado.set_text("Preparando…")
 
         def trabajo():
-            r = subprocess.run([sys.executable, J.__file__, "paquete", ident], capture_output=True, text=True)
+            r = subprocess.run([sys.executable, J.__file__, *orden], capture_output=True, text=True)
             GLib.idle_add(listo, r.returncode, (r.stdout if r.returncode == 0 else r.stderr).strip().splitlines())
 
         def listo(codigo, lineas):
             self.marcar()
+            if codigo or orden[0] == "paquete":     # si falló, vuelve a marcar el que sigue puesto
+                self.pintar_barras()
             self.estado.set_text(lineas[-1] if lineas else ("Listo." if codigo == 0 else "No se pudo cambiar."))
         threading.Thread(target=trabajo, daemon=True).start()
 

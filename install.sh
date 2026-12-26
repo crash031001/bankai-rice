@@ -75,7 +75,7 @@ acceso() { # archivo  nombre  comentario  icono  terminal  comando
 }
 acceso bankai-rice "Bankai Rice" "Toggle the theme / Activar o desactivar" preferences-desktop-theme false "python3 $APP/tema.py alternar"
 acceso bankai-rice-colores "Bankai Rice Colors" "Theme colors / Colores del tema" preferences-desktop-color false "python3 $APP/colores.py"
-acceso bankai-rice-selector "Bankai Rice Selector" "Choose your Bankai / Elige tu Bankai" preferences-desktop-wallpaper false "python3 $APP/selector.py"
+acceso bankai-rice-selector "Bankai Rice Selector" "Choose your Bankai and bar design / Elige tu Bankai y el diseño de la barra" preferences-desktop-wallpaper false "python3 $APP/selector.py"
 acceso bankai-rice-arranque "Bankai Rice Boot Splash" "Optional, asks for password / Opcional, pide contraseña" preferences-system true "bash $APP/arranque.sh"
 
 cat <<FIN

@@ -7,3 +7,4 @@ src/liberacion/*.svg
 src/liberacion/*.png
 src/sonidos/
 src/bankai/*/gen/
+.impeccable/

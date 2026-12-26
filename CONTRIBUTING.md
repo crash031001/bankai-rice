@@ -18,7 +18,7 @@ Todo cambio debe poder deshacerse: lo que `activar` modifique, `desactivar` lo t
 
 A pack is a folder with a `paquete.json` · Un paquete es una carpeta con un `paquete.json`:
 `formato` (1), `nombre`, `lectura`, `descripcion`, `colores`, `fondo`, `ventanas`, `animacion`,
-`barra` (1–5 `{texto, color}`), `terminal` (`lema`, `color`, `sobrio`), `reloj`.
+`barra` (up to · hasta 9 `{nombre, piezas: [{texto, color, letra?, placa?, filo?}]}`), `terminal` (`lema`, `color`, `sobrio`), `reloj`.
 See · Mira `src/bankai/tensa-zangetsu/`.
 
 - **Your own, data only · Propio, solo datos:** `~/.config/bankai-rice/paquetes/my-pack/paquete.json`.

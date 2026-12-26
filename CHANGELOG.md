@@ -15,6 +15,10 @@ Este proyecto sigue [versionado semántico](https://semver.org/lang/es/).
 - Packs can bring their own desktop clock, bar mark and terminal art. Tensa Zangetsu has all three.
   Los paquetes pueden traer su reloj, su marca para la barra y su imagen de terminal. Tensa Zangetsu
   trae los tres.
+- Five bar designs for Tensa Zangetsu, and a *Barra* tab in the selector with previews: one click
+  changes the design. `tema.py bankai` lists them and `bankai siguiente` goes to the next one.
+  Cinco diseños de barra para Tensa Zangetsu y una pestaña *Barra* en el selector con vista previa:
+  un clic cambia el diseño. `tema.py bankai` los enumera y `bankai siguiente` pasa al próximo.
 - Safe switching: packs are checked and rehearsed first, a failed or interrupted switch is undone,
   and your own tweaks are kept separately for each pack.
   Cambio seguro: se comprueba y ensaya antes, un cambio fallido o cortado se deshace, y tus retoques

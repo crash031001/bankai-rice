@@ -27,7 +27,7 @@ interruptor: lo activas y cambia todo el aspecto; lo desactivas y tu escritorio 
   |---|---|---|
   | ![luna](docs/img/wallpaper-luna.png) | ![enso](docs/img/wallpaper-enso.png) | ![sakura](docs/img/wallpaper-sakura.png) |
 
-- **Banda Bankai** en el centro de la barra (cuatro diseños).
+- **Banda Bankai** en el centro de la barra (varios diseños por Bankai).
 
   ![diseños de barra](docs/img/bar-designs.png)
 
@@ -84,7 +84,7 @@ Todo está en `~/.config/bankai-rice/`.
 | `colores.txt` | todos los colores (o usa **Bankai Rice Colors** en el menú) |
 | `bankai-nombre.txt` | el nombre de *tu* Bankai (estilo clásico) |
 | `fondo-bloqueo.txt` | `luna`, `enso`, `sakura`, `seleccionado` o la ruta de tu imagen |
-| `bankai.txt` | diseño de la barra, del 1 al 4 |
+| `bankai.txt` | diseño de la barra (o usa **Bankai Rice Selector**, pestaña *Barra*) |
 | `iconos.txt` | iconos de la tira del reloj |
 
 | Clave de `efectos.txt` | Valores |
@@ -99,7 +99,8 @@ Todo está en `~/.config/bankai-rice/`.
 cd ~/.local/share/bankai-rice
 python3 liberar.py          # ver la animación
 python3 tema.py fondo enso  # cambiar el fondo de bloqueo
-python3 tema.py bankai 2    # cambiar el diseño de la barra
+python3 tema.py bankai      # ver los diseños de la barra
+python3 tema.py bankai 2    # poner uno (o: bankai siguiente, el próximo)
 ```
 
 ### Iconos de la tira del reloj
@@ -155,8 +156,13 @@ python3 tema.py paquete tensa-zangetsu   # cambiar
 ![Tensa Zangetsu: imagen de la terminal, reloj y barra](docs/img/tensa-zangetsu-desktop.png)
 
 Tensa Zangetsu trae además sus propias piezas de escritorio: una luna negra que cuelga de una cadena y
-cuyo filo rojo se llena con los minutos (clic: calendario y un pequeño Getsuga), una marca para la
-barra partida de un tajo y una imagen de terminal sin marco, sobre el fondo de tu propia terminal.
+cuyo filo rojo se llena con los minutos (clic: calendario y un pequeño Getsuga), cinco diseños para
+la barra y una imagen de terminal sin marco, sobre el fondo de tu propia terminal.
+
+**Diseño de la barra:** abre **Bankai Rice Selector**, pestaña *Barra*, y haz clic en uno. Cambia al
+momento y cada Bankai recuerda el suyo. Los cuatro diseños clásicos valen con cualquier paquete.
+
+![Diseños de la barra en el selector](docs/img/bar-selector.png)
 
 Cada paquete se comprueba antes de tocar nada; si el cambio falla o se corta, sigues con el anterior.
 Tus colores, nombre y fondo se guardan por separado en cada uno. La animación de Tensa Zangetsu tiene
