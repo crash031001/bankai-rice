@@ -1,6 +1,6 @@
 # 卍解 Bankai Rice
 
-[English](README.md) · **Español** · versión 1.1.0 · [Cambios](CHANGELOG.md) · [Colaborar](CONTRIBUTING.md) · MIT
+[English](README.md) · **Español** · versión 1.2.0 · [Cambios](CHANGELOG.md) · [Colaborar](CONTRIBUTING.md) · MIT
 
 Un tema japonés, inspirado en las liberaciones de espada, para **Hyprland + Noctalia**, con un
 interruptor: lo activas y cambia todo el aspecto; lo desactivas y tu escritorio vuelve a como estaba.
@@ -147,7 +147,9 @@ Pregunta antes de hacer nada. Si el arranque fallara, edita la entrada de arranq
 
 - Con el tema activo, la animación queda precargada y ocupa unos 300 MB de RAM.
 - Con la animación activa se desactiva la transición de bloqueo de Noctalia (retrasaba el desbloqueo).
-- Al iniciar sesión puede verse el escritorio un instante antes de la animación.
+- Tras iniciar sesión la pantalla queda en negro (sin cursor) unos segundos mientras arranca Hyprland;
+  el tema no puede dibujar antes. Luego la animación espera a tu barra y tu fondo antes del tajo: si
+  tu programa de fondos arranca tras un `sleep` fijo, acortarlo hace más rápida la entrada.
 - Si Quickshell avisa de que se compiló con otra versión de Qt, recompílalo: puede cerrarse.
 - Los espacios 1–10 pasan a kanji; si les tenías nombres propios, se sustituyen.
 

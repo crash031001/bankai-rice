@@ -171,11 +171,36 @@ def preparar_liberacion(c, bloqueo_info):
     (d / "config.json").write_text(json.dumps({
         "acento": c["acento"], "tinta": mezcla(c["fondo"], "#000000", .35), "papel": papel, "base": c["fondo"], **bloqueo_info}, ensure_ascii=False))
 
+# Al encender, el cursor no se ve hasta que termina la entrada (lo devuelve shell.qml).
+# Solo si Hyprland acaba de nacer: así recargar la configuración nunca lo esconde.
+CURSOR_LUA = """-- al encender, sin cursor suelto sobre negro: vuelve al acabar la entrada (o a los 16 s, pase lo que pase)
+local function recien_nacido()
+    local f, u = io.open("/proc/self/stat"), io.open("/proc/uptime")
+    if not f or not u then return false end
+    local s, ahora, n, nacio = f:read("a"), u:read("n"), 0, nil
+    f:close(); u:close()
+    for campo in (s:match("^.*%) (.*)$") or ""):gmatch("%S+") do
+        n = n + 1
+        if n == 20 then nacio = tonumber(campo) / 100 end
+    end
+    return nacio ~= nil and ahora ~= nil and ahora - nacio < 2
+end
+if recien_nacido() then
+    hl.config({ cursor = { invisible = true } })
+    hl.on("hyprland.start", function()
+        hl.timer(function() hl.config({ cursor = { invisible = false } }) end, { timeout = 16000, type = "oneshot" })
+    end)
+end
+"""
+
 def lua_japon(c):
-    return LUA + ('-- la liberación del Bankai aparece sin fundido y espera cargada\n'
+    return LUA + CURSOR_LUA + ('-- la liberación del Bankai aparece sin fundido y espera cargada\n'
                   'hl.layer_rule({ name = "bankai", match = { namespace = "^bankai$" }, no_anim = true })\n'
-                  f'hl.on("hyprland.start", function() hl.exec_cmd("python3 {AQUI / "liberar.py"} entrar") end)\n'
-                  f'hl.on("hyprland.start", function() hl.exec_cmd("qs -n -d -p {RELOJ}") end)\n') + ('-- bordes de ventana\nhl.config({ general = { col = { '
+                  f'hl.on("hyprland.start", function() hl.exec_cmd("env BANKAI_ENTRADA=1 qs -n -d -p {AQUI / "liberacion/shell.qml"}") end)\n'
+                  f'hl.on("hyprland.start", function() hl.exec_cmd("qs -n -d -p {RELOJ}") end)\n'
+                  '-- al encender no asoma el fondo de fábrica de Hyprland\n'
+                  'hl.config({ misc = { disable_hyprland_logo = true, disable_splash_rendering = true, force_default_wallpaper = 0, '
+                  f'background_color = "rgb({fondo.borde(c)[1:]})" }} }})\n') + ('-- bordes de ventana\nhl.config({ general = { col = { '
                   f'active_border = "rgb({c["ventana_activa"][1:]})", inactive_border = "rgb({c["ventana_inactiva"][1:]})"'
                   ' } } })\n') + (aura_lua(c) if efectos.opciones()["aura"] else "")
 

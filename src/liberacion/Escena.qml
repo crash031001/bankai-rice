@@ -6,6 +6,7 @@ import QtQuick.Shapes
 Item {
     id: e
     property real t: 0
+    property real espera: 0
     property color acento: "#e8919d"
     property color tinta: "#141014"
     property color papel: "#f4e8ea"
@@ -134,7 +135,7 @@ Item {
                 width: 1100 * e.u; height: e.height
                 x: (e.width - width) / 2
                 visible: !e.impacto && e.t > e.aparece
-                property real time: e.t
+                property real time: e.t + e.espera
                 property real power: 0.34 * e.suave(e.tramo(e.aparece + 0.35, e.golpe)) + 0.66 * e.suelto
                 property real ratio: width / height
                 property color tone: e.acento
@@ -159,13 +160,13 @@ Item {
                 Capa {
                     source: "figura-cola.svg"
                     transform: Rotation { origin.x: 280 * figura.width / 600; origin.y: 610 * figura.height / 1020
-                        angle: Math.sin(e.t * 5.2) * figura.viento + figura.latigazo * 10 }
+                        angle: Math.sin((e.t + e.espera) * 5.2) * figura.viento + figura.latigazo * 10 }
                 }
                 Capa { source: "figura-cuerpo.svg" }
                 Capa {
                     source: "figura-pelo.svg"
                     transform: Rotation { origin.x: 300 * figura.width / 600; origin.y: 396 * figura.height / 1020
-                        angle: Math.sin(e.t * 6.1 + 1) * figura.viento + figura.latigazo * 13 }
+                        angle: Math.sin((e.t + e.espera) * 6.1 + 1) * figura.viento + figura.latigazo * 13 }
                 }
             }
 

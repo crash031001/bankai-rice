@@ -54,6 +54,54 @@ ShellRoot {
         }
     }
 
+    // ---- al encender: tapa desde el primer momento y aguanta antes del tajo ----
+    property bool alEntrar: Quickshell.env("BANKAI_ENTRADA") === "1"
+    property bool listo: true           // ¿está ya el escritorio cargado detrás?
+    property real retenido: 0           // segundos que lleva aguantando
+    readonly property real pausa: clasica ? 2.15 : 1.08
+    readonly property real esperaMinima: Number(Quickshell.env("BANKAI_ESPERA") || 0)   // solo para pruebas
+    property real desde: 0
+
+    function sonar(sufijo) {
+        if (efectos.sonido !== "no")
+            Quickshell.execDetached(["pw-play", "--volume", "0.65", carpeta + "/../sonidos/" + (clasica ? variante : "minimo") + "-" + vel + sufijo + ".wav"])
+    }
+    Timer {
+        running: root.alEntrar; interval: 20
+        onTriggered: {
+            if (root.efectos.animacion === "no") { root.alEntrar = false; root.mostrarCursor(); return }
+            root.listo = false; root.retenido = 0; root.sonoFinal = false; root.desde = Date.now()
+            root.t = 0; root.dibujada = false; root.cuadros = 0; root.peor = 0
+            root.cuadrosCorte = 0; root.tiempoCorte = 0; root.tarde = 0
+            root.estado = "jugando"
+            root.anotar("entrada")
+        }
+    }
+    Process {
+        id: capas
+        command: ["hyprctl", "layers", "-j"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let ok = false
+                try {   // Noctalia dibujado y fondo en cada pantalla; a los 6 s basta con Noctalia (hay quien no usa fondo o barra)
+                    const m = Object.values(JSON.parse(text))
+                    const hay = x => m.some(p => Object.values(p.levels).some(n => n.some(c => c.namespace.startsWith(x))))
+                    ok = hay("noctalia-bar") && m.every(p => (p.levels["0"] ?? []).length > 0)
+                        || hay("noctalia") && Date.now() - root.desde > 6000
+                } catch (x) {}
+                if (ok && Date.now() - root.desde >= root.esperaMinima * 1000) asentar.start()
+            }
+        }
+    }
+    Timer { running: !root.listo && !asentar.running; repeat: true; interval: 200; onTriggered: capas.running = true }
+    Timer { id: asentar; interval: 500; onTriggered: root.soltar("escritorio listo") }   // que el vídeo pinte su primer fotograma
+    Timer { running: !root.listo; interval: 12000; onTriggered: root.soltar("tiempo máximo") }
+    function soltar(motivo) {
+        if (listo) return
+        anotar(motivo + " a los " + (Date.now() - desde) + " ms (aguantó " + retenido.toFixed(1) + " s)")
+        listo = true
+    }
+
     function armar() {
         if (estado !== "oculto" || efectos.animacion === "no") return
         t = 0; libres = 0; dibujada = false; estado = "armado"
@@ -70,7 +118,10 @@ ShellRoot {
     }
     function anotar(texto) { console.log("bankai " + new Date().toISOString().slice(11, 23) + " " + texto) }
     property bool dibujada: false
-    function ocultar() { estado = "oculto"; t = 0 }
+    property bool sonoFinal: false
+    function ocultar() { if (alEntrar) mostrarCursor(); estado = "oculto"; t = 0; alEntrar = false; listo = true; retenido = 0 }
+    // bankai-rice.lua arranca Hyprland con el cursor oculto; vuelve al terminar la entrada
+    function mostrarCursor() { Quickshell.execDetached(["hyprctl", "eval", "hl.config({ cursor = { invisible = false } })"]) }
 
     IpcHandler {
         target: "bankai"
@@ -85,6 +136,12 @@ ShellRoot {
     FrameAnimation {   // al ritmo de la pantalla (120/144 Hz)
         running: root.estado === "jugando"
         onTriggered: {
+            if (root.alEntrar) {
+                if (!root.dibujada) return                      // no correr sin estar en pantalla
+                if (root.cuadros === 0) root.sonar("-a")
+                if (root.t >= root.pausa && !root.listo) { root.retenido += frameTime / root.lento; return }
+                if (root.t >= root.pausa && !root.sonoFinal) { root.sonoFinal = true; root.sonar("-b") }
+            }
             if (root.cuadros > 2) root.peor = Math.max(root.peor, frameTime)
             root.cuadros++
             if (root.t >= root.corteEn) { root.cuadrosCorte++; root.tiempoCorte += frameTime; if (frameTime > 0.0125) root.tarde++ }
@@ -136,7 +193,7 @@ ShellRoot {
                 Component {
                     id: completa
                     Escena {
-                        t: root.t; acento: root.cfg.acento ?? "#e8919d"; tinta: root.cfg.tinta ?? "#141014"; papel: root.cfg.papel ?? "#f4e8ea"
+                        espera: root.retenido; t: root.t; acento: root.cfg.acento ?? "#e8919d"; tinta: root.cfg.tinta ?? "#141014"; papel: root.cfg.papel ?? "#f4e8ea"
                         base: root.cfg.base ?? "#1f1a1f"; fondo: root.cfg.fondo ? "file://" + root.cfg.fondo : ""
                         estirar: root.cfg.estirar ?? false; relleno: root.cfg.relleno ?? "#000000"; velo: root.cfg.velo ?? 0.3
                         nombre: root.bankai[0]; lectura: root.bankai[1]
@@ -145,7 +202,7 @@ ShellRoot {
                 Component {
                     id: minima
                     EscenaMinima {
-                        t: root.t; acento: root.cfg.acento ?? "#e8919d"; tinta: root.cfg.tinta ?? "#141014"; papel: root.cfg.papel ?? "#f4e8ea"
+                        entrada: root.alEntrar; espera: root.retenido; t: root.t; acento: root.cfg.acento ?? "#e8919d"; tinta: root.cfg.tinta ?? "#141014"; papel: root.cfg.papel ?? "#f4e8ea"
                         base: root.cfg.base ?? "#1f1a1f"; fondo: root.cfg.fondo ? "file://" + root.cfg.fondo : ""
                         estirar: root.cfg.estirar ?? false; relleno: root.cfg.relleno ?? "#000000"; velo: root.cfg.velo ?? 0.3
                     }
@@ -153,7 +210,7 @@ ShellRoot {
                 Connections {   // ¿llegó a dibujarse estando debajo del bloqueo?
                     target: escena.Window.window
                     function onFrameSwapped() {
-                        if (root.estado === "armado" && !root.dibujada) { root.dibujada = true; root.anotar("primer fotograma en " + modelData.name) }
+                        if (root.estado !== "oculto" && !root.dibujada) { root.dibujada = true; root.anotar("primer fotograma en " + modelData.name) }
                     }
                 }
             }

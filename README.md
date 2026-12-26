@@ -1,6 +1,6 @@
 # 卍解 Bankai Rice
 
-**English** · [Español](README.es.md) · version 1.1.0 · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · MIT
+**English** · [Español](README.es.md) · version 1.2.0 · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · MIT
 
 A Japanese, sword-release themed rice for **Hyprland + Noctalia**, with a one-click switch:
 turn it on for the whole look, turn it off and your desktop goes back to how it was.
@@ -147,7 +147,9 @@ It is not undone by `uninstall.sh`: run it again to revert it *before* uninstall
 
 - The animation stays preloaded while the theme is on and uses about 300 MB of RAM.
 - While the animation is on, Noctalia's own lock transition is disabled (it delayed the unlock).
-- At login you may glimpse the desktop for a moment before the animation.
+- After login the screen stays black (no cursor) for a few seconds while Hyprland starts; the theme
+  cannot draw before that. The animation then waits for your bar and wallpaper before the slash, so
+  if your wallpaper app starts after a fixed `sleep`, shortening it makes login faster.
 - If Quickshell warns it was built against another Qt version, rebuild it: it may crash otherwise.
 - Workspaces 1–10 are renamed to kanji; custom workspace names in that range are replaced.
 

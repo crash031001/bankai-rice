@@ -126,18 +126,22 @@ def crear_minimo(velocidad):
     poner(1.20, hoja(), 0.85)
     for k, nota in enumerate((587.33, 622.25, 783.99, 932.33, 880.00)):   # los pétalos
         poner(1.46 + k * 0.13, koto(nota, 1.4), 0.15 - k * 0.012)
-    _guardar(total, f"minimo-{velocidad}")
+    _guardar(total, f"minimo-{velocidad}", 1.08 * f)
 
 
-def _guardar(total, nombre):
+def _guardar(total, nombre, pausa):
     izq, der = _reverb(total, 11), _reverb(total, 12)
     st = np.stack([izq, der], axis=1)
     st *= 0.89 / (np.abs(st).max() + 1e-9)
     st[-int(0.3 * HZ):] *= np.linspace(1, 0, int(0.3 * HZ))[:, None]
     DIR.mkdir(exist_ok=True)
-    with wave.open(str(DIR / f"{nombre}.wav"), "wb") as w:
-        w.setnchannels(2); w.setsampwidth(2); w.setframerate(HZ)
-        w.writeframes((st * 32767).astype("<i2").tobytes())
+    i, fundido = int(pausa * HZ), int(0.08 * HZ)
+    antes = st[:i].copy()
+    antes[-fundido:] *= np.linspace(1, 0, fundido)[:, None]
+    for sufijo, trozo in (("", st), ("-a", antes), ("-b", st[i:])):
+        with wave.open(str(DIR / f"{nombre}{sufijo}.wav"), "wb") as w:
+            w.setnchannels(2); w.setsampwidth(2); w.setframerate(HZ)
+            w.writeframes((trozo * 32767).astype("<i2").tobytes())
 
 
 def crear(variante, velocidad):
@@ -173,14 +177,14 @@ def crear(variante, velocidad):
         poner(2.20, taiko(46, 1.6), 0.60)
         poner(3.52, acero(), 0.70)
 
-    _guardar(total, f"{variante}-{velocidad}")
+    _guardar(total, f"{variante}-{velocidad}", 2.15 * f)
 
 
 def crear_todos():
     for v in VARIANTES:
         for vel in VELOCIDADES:
-            if not (DIR / f"{v}-{vel}.wav").exists():
+            if not (DIR / f"{v}-{vel}-b.wav").exists():
                 crear(v, vel)
     for vel in VELOCIDADES:
-        if not (DIR / f"minimo-{vel}.wav").exists():
+        if not (DIR / f"minimo-{vel}-b.wav").exists():
             crear_minimo(vel)

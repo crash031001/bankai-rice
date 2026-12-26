@@ -3,6 +3,21 @@
 This project follows [Semantic Versioning](https://semver.org/) ·
 Este proyecto sigue [versionado semántico](https://semver.org/lang/es/).
 
+## [1.2.0] - 2026-12-26
+
+### Changed · Cambiado
+- At login the animation covers the screen from its first frame and holds, with everything written
+  and petals falling, until the bar and wallpaper are ready (12 s at most). Then the slash plays whole.
+  Al iniciar sesión la animación tapa la pantalla desde su primer fotograma y aguanta, con todo
+  escrito y pétalos cayendo, hasta que están la barra y el fondo (12 s como mucho). Luego el tajo
+  sale entero.
+
+### Fixed · Corregido
+- The desktop, or Hyprland's default wallpaper, no longer shows before the login animation.
+  Ya no asoma el escritorio, ni el fondo de fábrica de Hyprland, antes de la animación de entrada.
+- The cursor stays hidden on the black screen until the login animation ends (16 s safety limit).
+  El cursor queda oculto sobre la pantalla en negro hasta que acaba la entrada (límite de 16 s).
+
 ## [1.1.0] - 2026-12-25
 
 ### Added · Añadido
@@ -39,4 +54,5 @@ First public release · Primera versión pública.
 
 [1.0.0]: https://github.com/crash031001/bankai-rice/releases/tag/v1.0.0
 [1.0.1]: https://github.com/crash031001/bankai-rice/releases/tag/v1.0.1
+[1.2.0]: https://github.com/crash031001/bankai-rice/releases/tag/v1.2.0
 [1.1.0]: https://github.com/crash031001/bankai-rice/releases/tag/v1.1.0
