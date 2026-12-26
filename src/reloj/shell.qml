@@ -2,6 +2,7 @@
 // Lo arranca y lo para el interruptor del tema.
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Wayland
 
@@ -69,6 +70,10 @@ ShellRoot {
                 onStatusChanged: if (status === Loader.Error) { const id = root.propio; Qt.callLater(() => root.roto = id) }
                 onLoaded: {
                     item.fecha = Qt.binding(() => reloj.date); item.iconos = Qt.binding(() => root.iconos)
+                    if (item.aura !== undefined) {
+                        item.aura = Qt.binding(() => efectos.opciones.aura_reloj ?? "quieta")
+                        item.pausada = Qt.binding(() => (Hyprland.monitorFor(panel.modelData)?.activeWorkspace?.toplevels.values.length ?? 0) > 0)
+                    }
                 }
                 Binding { target: suyo.item; property: "tema"; value: root.tema; when: suyo.item !== null }
                 Connections { target: suyo.item; ignoreUnknownSignals: true; function onPulsado() { if (efectos.viento) suyo.item.mecer() } }

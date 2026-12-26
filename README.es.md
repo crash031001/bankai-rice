@@ -92,6 +92,7 @@ Todo está en `~/.config/bankai-rice/`.
 | `estilo` | `minimo`, `clasico` |
 | `velocidad` | `lenta`, `normal`, `rapida` |
 | `sonido` | `templo`, `taiko`, `acero`, `no` (las variantes son del estilo clásico) |
+| `aura_reloj` (reloj de Tensa Zangetsu) | `quieta` (no gasta), `viva` (se mueve con el escritorio despejado), `no` |
 | `animacion`, `estela`, `viento`, `kanji`, `aura`, `transicion` | `si`, `no` |
 | `monitor` | p. ej. `DP-1`; vacío = pantalla del portátil |
 
@@ -162,6 +163,7 @@ la barra y una imagen de terminal sin marco, sobre el fondo de tu propia termina
 Las notificaciones suenan a dos eslabones que se rozan y el kanji del espacio de trabajo se parte en dos.
 En el bloqueo la cadena es el cerrojo: sostiene una luna negra con la hora dentro y se hunde en el agua
 donde escribes la clave ([vista](docs/img/tensa-zangetsu-lock.jpg), simulada).
+El reloj arde con la misma aura, quieta o viva: elígela en la pestaña Reloj del selector o con `tema.py aura viva`.
 
 **Animación:** cada paquete incluido tiene dos versiones, corta y extendida. Elige en el selector
 (pestaña *Animación*) o con `tema.py estilo minimo` / `tema.py estilo clasico`.

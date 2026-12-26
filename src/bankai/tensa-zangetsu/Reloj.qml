@@ -2,13 +2,15 @@ import QtQuick
 import QtQuick.Shapes
 import Quickshell
 // La luna negra en eclipse: cuelga de una cadena, los minutos encienden su aro desde arriba y debajo pende el tramo roto.
-// En reposo no se mueve nada; solo gasta al cambiar el minuto, con el clic y en un destello suelto.
+// En reposo no se mueve nada (salvo el aura, si la eliges viva); solo gasta al cambiar el minuto, con el clic y en un destello suelto.
 Item {
     id: r
     property var fecha: new Date()
     property var tema: ({ acento: "#e6474c", fondo: "#0e0e11", texto: "#f0ebe2" })
     property var iconos: []
     property string piezas: "gen"
+    property string aura: "quieta"               // viva · quieta · no (aura_reloj en efectos.txt)
+    property bool pausada: false                 // hay ventanas delante: no merece la pena moverla
     width: 340; height: 420
 
     readonly property color acento: tema.acento
@@ -23,7 +25,7 @@ Item {
     function alfa(c, a) { return Qt.rgba(c.r, c.g, c.b, a) }
 
     // ---- lo que llama la capa: un clic, y un destello de vez en cuando ----
-    function mecer() { vaiven.restart(); cola.restart(); tajo.restart() }
+    function mecer() { vaiven.restart(); cola.restart(); tajo.restart(); avivar.restart() }
     function respirar() { if (!destello.running && !tajo.running) destello.restart() }
 
     property real angulo: 0
@@ -59,6 +61,31 @@ Item {
         anchors.fill: parent
         transform: Rotation { origin.x: r.px; origin.y: 0; angle: r.angulo }
 
+        Repeater { model: 5; Disco { required property int index; radius: r.radio + 5 - index; y: r.cy - radius + 2; color: Qt.rgba(0, 0, 0, 0.06) } }
+        ShaderEffect {  // el aura: quieta se pinta una vez; viva, unas 30 veces por segundo
+            id: presion
+            visible: r.aura !== "no"
+            property real tiempo: 13.3
+            property real fuerza: 1 + 0.55 * empuje
+            property real empuje: 0
+            property real derecha: (r.width - r.px) / r.radio
+            property point medio: Qt.point(width / 2 / r.radio, height / 2 / r.radio)
+            property color tono: r.acento
+            property color papel: r.texto
+            property var ruido: ShaderEffectSource { sourceItem: Image { source: r.piezas + "/ruido.png" } wrapMode: ShaderEffectSource.Repeat; textureSize: Qt.size(512, 512) }
+            width: 264; height: 2 * r.cy; x: r.px - width / 2; y: 0
+            fragmentShader: "aura.frag.qsb"
+            Timer {
+                interval: 33; repeat: true
+                running: presion.visible && (r.aura === "viva" && !r.pausada || vaiven.running)
+                onTriggered: presion.tiempo += 0.033 * (1 + 1.5 * presion.empuje)
+            }
+            SequentialAnimation {       // el clic la aviva un momento, en los dos modos
+                id: avivar
+                NumberAnimation { target: presion; property: "empuje"; to: 1; duration: 160; easing.type: Easing.OutQuart }
+                NumberAnimation { target: presion; property: "empuje"; to: 0; duration: 1400; easing.type: Easing.InOutSine }
+            }
+        }
         Repeater {      // del borde de la pantalla al disco
             model: 6
             Eslabon { required property int index; n: index; x: r.px - width / 2; y: -7 + index * 16.5 - height / 2 }
@@ -81,7 +108,6 @@ Item {
         component Disco: Rectangle {
             x: r.px - radius; y: r.cy - radius; width: 2 * radius; height: width; antialiasing: true
         }
-        Repeater { model: 5; Disco { required property int index; radius: r.radio + 5 - index; y: r.cy - radius + 2; color: Qt.rgba(0, 0, 0, 0.06) } }
         Disco { radius: r.radio; color: "#030304" }
         Disco { radius: r.radio - 7; color: r.fondo }
         component Aro: ShapePath {

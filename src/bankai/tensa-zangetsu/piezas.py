@@ -162,7 +162,8 @@ def _aura(W, H, cx, cy, r):
     Cada punto retrocede por la corriente y suma la luz que encuentra en el filo."""
     k = 3
     w, h = W // k, H // k
-    y, x = np.mgrid[0:h, 0:w].astype("float32") * k
+    x0, x1, y1 = int(cx - 2.6 * r) // k, int(cx + 2.6 * r) // k, int(cy + 1.5 * r) // k      # fuera de aquí no llega
+    y, x = np.mgrid[0:y1, x0:x1].astype("float32") * k
     remolino = Image.fromarray(_nube(512, 12, 2.6).astype("float32"), "F").resize((w, w), Image.BICUBIC)
     gy, gx = np.gradient(_borroso(np.asarray(remolino)[:h] / 255, 28 / k))        # con decimales: si no, sale granulado
     fuerza = np.hypot(gx, gy).mean() * 2 + 1e-9
@@ -171,7 +172,7 @@ def _aura(W, H, cx, cy, r):
     az = np.random.default_rng(9)
     brasa = sum(np.sin(ang * f + az.uniform(0, 6.28)) / f ** .35 for f in (5, 9, 14, 23, 37, 58, 91, 140))
     brasa = np.clip((brasa - brasa.min()) / np.ptp(brasa) * 1.5 - .45, 0, 1) ** 1.7
-    luz = np.zeros((h, w), "float32")
+    luz = np.zeros(x.shape, "float32")
     px, py = x.copy(), y.copy()
     pasos, tramo = 64, 7.
     for i in range(pasos):
@@ -184,6 +185,10 @@ def _aura(W, H, cx, cy, r):
         vy = dy / d * .75 * (1 - .5 * sube) + _toma(gx, px / k, py / k) * .6 - sube
         px -= vx * tramo; py -= vy * tramo
     luz *= np.hypot(x - cx, y - cy) > r - 6
+    luz *= np.clip((x - x0 * k) / 90, 0, 1) * np.clip((x1 * k - x) / 90, 0, 1) * np.clip((y1 * k - y) / 60, 0, 1)
+    entera = np.zeros((h, w), "float32")
+    entera[:y1, x0:x1] = luz
+    luz = entera
     luz = _borroso((luz / np.percentile(luz, 99.5)).astype("float32"), 1.2)
     luz = luz / (1 + .35 * luz ** 2)                                              # sin manchas quemadas
     return np.asarray(Image.fromarray(luz.astype("float32"), "F").resize((W, H), Image.BICUBIC)).clip(0, 1.3)

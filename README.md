@@ -91,6 +91,7 @@ The interface and setting names are in Spanish. Everything lives in `~/.config/b
 | `estilo` | `minimo`, `clasico` |
 | `velocidad` | `lenta`, `normal`, `rapida` |
 | `sonido` | `templo`, `taiko`, `acero`, `no` (the variants apply to the classic style) |
+| `aura_reloj` (Tensa Zangetsu's clock) | `quieta` (still, no cost), `viva` (moves while the desktop is clear), `no` |
 | `animacion`, `estela`, `viento`, `kanji`, `aura`, `transicion` | `si`, `no` |
 | `monitor` | e.g. `DP-1`; empty = laptop panel |
 
@@ -161,7 +162,8 @@ fills with the minutes (click it for the calendar and a small Getsuga); five bar
 terminal art with no frame, on your terminal's own background. Notifications ring like two links
 touching, and the workspace kanji is cut in half as you switch. On the lock screen the chain is the lock: it
 holds a black moon with the time inside and sinks into the water where you type your password
-([preview](docs/img/tensa-zangetsu-lock.jpg), mockup).
+([preview](docs/img/tensa-zangetsu-lock.jpg), mockup). The clock burns with the same aura, still or
+moving: pick it in the selector's Reloj tab or with `tema.py aura viva`.
 
 **Animation:** every included pack has two versions, short and extended. Pick one in the selector
 (*Animación* tab) or with `tema.py estilo minimo` / `tema.py estilo clasico`.

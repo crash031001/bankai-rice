@@ -407,6 +407,11 @@ def fondo_elegido():
     lineas = [l.strip() for l in FONDO_TXT.read_text().splitlines() if l.strip() and not l.startswith(";")]
     return lineas[-1] if lineas else "luna"
 
+def ruta_fondo(n, c, codigo):
+    """Dónde se guarda un fondo ya dibujado: el nombre cambia con los colores y con el código que lo pinta."""
+    clave = hashlib.sha1((n + c["fondo"] + c["acento"] + c["texto"] + c["panel"] + str(codigo.stat().st_mtime)).encode()).hexdigest()[:8]
+    return CONF / "fondos" / f"{n}-{clave}.png"
+
 def poner_fondo(c):
     """Pone el fondo del bloqueo y devuelve lo que la animación necesita para calcarlo."""
     n = fondo_elegido()
@@ -416,13 +421,12 @@ def poner_fondo(c):
         n = PAQUETE["id"] if propio else "luna"
     if n in fondo.NOMBRES or propio:
         codigo = PAQUETE["carpeta"] / "piezas.py" if propio else AQUI / "fondo.py"
-        clave = hashlib.sha1((n + c["fondo"] + c["acento"] + c["texto"] + c["panel"] + str(codigo.stat().st_mtime)).encode()).hexdigest()[:8]
-        ruta = CONF / "fondos" / f"{n}-{clave}.png"
+        ruta = ruta_fondo(n, c, codigo)
         if not ruta.exists():
             fondo.dibujar(n, c, ruta, propio)
-            for viejo in ruta.parent.glob(f"{n}-*.png"):
-                if viejo != ruta:
-                    viejo.unlink()
+        for viejo in ruta.parent.glob(f"{n}-????????.png"):
+            if viejo != ruta:
+                viejo.unlink()
         # nítido y sin velo: los bordes de la imagen son del mismo color que el relleno
         info = {"fondo": str(ruta), "estirar": False, "relleno": fondo.borde(c), "velo": 0.0}
     else:
@@ -461,6 +465,8 @@ BANKAI = {
 }
 
 ESTILOS = {"minimo": "Mínima: corta y sobria", "clasico": "Clásica: extendida, con el espadachín"}
+AURAS = {"quieta": "Quieta: se dibuja una vez y no gasta", "viva": "Viva: se mueve mientras el escritorio está despejado",
+         "no": "Sin aura"}
 NOMBRES_BANKAI = {"1": "Banda", "2": "Sello y firma", "3": "Tinta", "4": "Zanpakutō"}
 
 def disenos(p):
@@ -682,19 +688,28 @@ def elegir_bankai(n):
     print(f"Barra: {todos[n][0]}" + ("" if ESTADO.exists() else ". Se verá al activar el tema."))
 
 
-def elegir_estilo(n=""):
-    """La versión de la animación: minimo (corta) o clasico (extendida). La capa lo lee al guardar."""
-    puesto = "clasico" if efectos.opcion("estilo") == "clasico" else "minimo"
+def _ajustar(clave, opciones, n, titulo):
+    """Enseña o cambia un ajuste de efectos.txt; las capas lo leen al guardar."""
+    puesto = efectos.opcion(clave)
+    puesto = puesto if puesto in opciones else next(iter(opciones))
     if not n:
-        for k, texto in ESTILOS.items():
+        for k, texto in opciones.items():
             print("●" if k == puesto else "○", f"{k:<8} {texto}")
         return
-    if n not in ESTILOS:
-        sys.exit("Elige: " + " o ".join(ESTILOS) + ".")
+    if n not in opciones:
+        sys.exit("Elige: " + " o ".join(opciones) + ".")
     f = CONF / "efectos.txt"
-    s, veces = re.subn(r"(?m)^[ \t]*estilo[ \t]*=.*$", f"estilo = {n}", f.read_text())
-    paquetes.escribir(f, s if veces else s.rstrip("\n") + f"\nestilo = {n}\n")
-    print(f"Animación: {ESTILOS[n]}")
+    s, veces = re.subn(rf"(?m)^[ \t]*{clave}[ \t]*=.*$", f"{clave} = {n}", f.read_text())
+    paquetes.escribir(f, s if veces else s.rstrip("\n") + f"\n{clave} = {n}\n")
+    print(f"{titulo}: {opciones[n]}")
+
+def elegir_estilo(n=""):
+    """La versión de la animación: minimo (corta) o clasico (extendida)."""
+    _ajustar("estilo", ESTILOS, n, "Animación")
+
+def elegir_aura(n=""):
+    """El aura del reloj del escritorio, en los Bankai que la traen."""
+    _ajustar("aura_reloj", AURAS, n, "Aura del reloj")
 
 
 def cambiar_paquete(ident):
@@ -719,7 +734,12 @@ def cambiar_paquete(ident):
             if hasattr(m, "ilustrar"):
                 m.ilustrar(c, Path(tmp) / "terminal.png")
             if nuevo["fondo"] == "propio":
-                fondo.dibujar(nuevo["id"], c, Path(tmp) / "fondo.png", m.fondo)
+                ruta = ruta_fondo(nuevo["id"], c, nuevo["carpeta"] / "piezas.py")
+                if not ruta.exists():        # queda guardado: el cambio de verdad ya no lo dibuja otra vez
+                    fondo.dibujar(nuevo["id"], c, Path(tmp) / "fondo.png", m.fondo)
+                    ruta.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy(Path(tmp) / "fondo.png", ruta.with_suffix(".parte"))
+                    ruta.with_suffix(".parte").replace(ruta)
     except Exception as e:
         sys.exit(f"No se ha cambiado nada. {ident} no se pudo preparar: {e}")
 
@@ -774,6 +794,9 @@ def main():
         sys.exit(0)
     if orden == "estilo":
         elegir_estilo(sys.argv[2] if len(sys.argv) > 2 else "")
+        sys.exit(0)
+    if orden == "aura":
+        elegir_aura(sys.argv[2] if len(sys.argv) > 2 else "")
         sys.exit(0)
     if orden == "bankai":
         elegir_bankai(sys.argv[2] if len(sys.argv) > 2 else "")

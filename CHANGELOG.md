@@ -38,6 +38,8 @@ Este proyecto sigue [versionado semántico](https://semver.org/lang/es/).
   pressure and its reflection in the water.
   Bloqueo de Tensa Zangetsu redibujado como una sola escena: cadena, luna negra con la hora dentro,
   presión espiritual y su reflejo en el agua.
+- Tensa Zangetsu's clock has an aura: still, moving or off (`aura_reloj`, `tema.py aura`, selector).
+  El reloj de Tensa Zangetsu tiene aura: quieta, viva o sin ella (`aura_reloj`, `tema.py aura`, selector).
 - Safe switching: packs are checked and rehearsed first, a failed or interrupted switch is undone,
   and your own tweaks are kept separately for each pack.
   Cambio seguro: se comprueba y ensaya antes, un cambio fallido o cortado se deshace, y tus retoques

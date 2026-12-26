@@ -17,8 +17,9 @@ class Ventana(Gtk.ApplicationWindow):
         self.set_child(caja)
         pila = Gtk.Stack(vexpand=True)
         caja.append(Gtk.StackSwitcher(stack=pila, halign=Gtk.Align.CENTER))
-        self.lista, self.anima, self.barras = (Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=n) for n in (18, 12, 8))
-        for nombre, titulo, hoja in (("bankai", "Bankai", self.lista), ("animacion", "Animación", self.anima), ("barra", "Barra", self.barras)):
+        self.lista, self.anima, self.barras, self.reloj = (Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=n) for n in (18, 12, 8, 12))
+        for nombre, titulo, hoja in (("bankai", "Bankai", self.lista), ("animacion", "Animación", self.anima), ("barra", "Barra", self.barras),
+                                      ("reloj", "Reloj", self.reloj)):
             rollo = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
             rollo.set_child(hoja)
             pila.add_titled(rollo, nombre, titulo)
@@ -37,6 +38,7 @@ class Ventana(Gtk.ApplicationWindow):
         self.marcar()
         self.pintar_barras()
         self.pintar_animacion()
+        self.pintar_reloj()
         self.estado.set_text("Se guardan aparte tus colores, nombre y fondo de cada Bankai." if J.ESTADO.exists()
                              else "El tema está desactivado: tu elección se verá al activarlo.")
 
@@ -117,6 +119,29 @@ class Ventana(Gtk.ApplicationWindow):
         ver.connect("clicked", lambda _b: subprocess.Popen([sys.executable, str(J.AQUI / "liberar.py"), "ver"], start_new_session=True))
         self.anima.append(ver)
 
+    def pintar_reloj(self):
+        while hijo := self.reloj.get_first_child():
+            self.reloj.remove(hijo)
+        self.auras = {}
+        if not activo()["reloj"]:
+            self.reloj.append(Gtk.Label(label="El reloj de este Bankai no lleva aura.", xalign=0, wrap=True))
+            return
+        vista = activo()["carpeta"] / "vista-reloj.jpg"
+        if vista.is_file():
+            foto = Gtk.Picture.new_for_filename(str(vista))
+            foto.set_size_request(-1, 330)
+            foto.set_content_fit(Gtk.ContentFit.CONTAIN)
+            foto.set_alternative_text("Reloj con su aura")
+            self.reloj.append(foto)
+        self.reloj.append(Gtk.Label(label="Aura del reloj del escritorio. Se ve al momento.", xalign=0, wrap=True))
+        puesto, grupo = J.efectos.opcion("aura_reloj", "quieta"), None
+        for clave, texto in J.AURAS.items():
+            b = Gtk.CheckButton(label=texto, group=grupo, active=clave == (puesto if puesto in J.AURAS else "quieta"))
+            grupo = grupo or b
+            b.connect("toggled", lambda b, k=clave: b.get_active() and self.ordenar("aura", k))
+            self.auras[clave] = b
+            self.reloj.append(b)
+
     def elegir_barra(self, b, clave):
         if b.get_active():
             self.ordenar("bankai", clave)
@@ -152,6 +177,7 @@ class Ventana(Gtk.ApplicationWindow):
             b.set_sensitive(not ocupado and i != puesto)
         self.barras.set_sensitive(not ocupado)
         self.anima.set_sensitive(not ocupado)
+        self.reloj.set_sensitive(not ocupado)
 
     def elegir(self, _b, ident):
         self.ordenar("paquete", ident)
@@ -169,6 +195,7 @@ class Ventana(Gtk.ApplicationWindow):
             if codigo or orden[0] == "paquete":     # si falló, vuelve a marcar el que sigue puesto
                 self.pintar_barras()
                 self.pintar_animacion()
+                self.pintar_reloj()
             self.estado.set_text(lineas[-1] if lineas else ("Listo." if codigo == 0 else "No se pudo cambiar."))
         threading.Thread(target=trabajo, daemon=True).start()
 
