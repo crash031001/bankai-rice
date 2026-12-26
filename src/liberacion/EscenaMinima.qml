@@ -132,8 +132,8 @@ Item {
             visible: e.t >= e.golpe
             opacity: 1 - e.tramo(e.abre - 0.05, e.abre + 0.14)
             y: -height / 2
-            width: e.largo * punta; height: 330 * e.u * grosor; clip: true
-            Image { width: e.largo; height: parent.height; source: "trazo.png"; mipmap: true }
+            width: e.largo * punta; height: 330 * e.u * grosor
+            Image { anchors.fill: parent; source: "trazo.png"; mipmap: true }      // se estira: la punta siempre es punta
         }
     }
 

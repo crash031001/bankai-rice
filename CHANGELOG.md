@@ -19,6 +19,12 @@ Este proyecto sigue [versionado semántico](https://semver.org/lang/es/).
 - New scenery: a hill of susuki grass, and the ronin on the summit of the `luna` lock background.
   Escenario nuevo: una loma de hierba susuki, y el ronin en la cumbre del fondo de bloqueo `luna`.
 
+### Fixed · Corregido
+- No more dark blotches on the moon in the classic Tensa Zangetsu animation, perfectly round moon in the
+  main one, and a slash that always ends in a point. Smoother `enso` and `luna` lock backgrounds.
+  Sin manchas oscuras en la luna de la animación clásica de Tensa Zangetsu, luna perfectamente redonda en
+  la principal y un tajo que siempre acaba en punta. Fondos de bloqueo `enso` y `luna` más suaves.
+
 ## [1.3.0] - 2026-12-26
 
 ### Added · Añadido

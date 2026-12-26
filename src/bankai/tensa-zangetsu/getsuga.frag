@@ -67,9 +67,11 @@ void main() {
     col += tono.rgb * aura * 0.75;
     col = mix(col, mix(tono.rgb, papel.rgb, 0.45), aro);
 
-    float nl = nube * (1.0 - negativo);
+    // la luna clara va delante de las llamas: si no, le salen manchas negras; abajo sí la cubre la sombra del suelo
+    float tapa = 1.0 - cuerpo * (1.0 - carga) * (1.0 - smoothstep(0.10, 0.165, p.y));
+    float nl = nube * (1.0 - negativo) * tapa;
     col = mix(col, tinta.rgb * 0.45, nl * 0.985);
-    col += tono.rgb * (filo * 0.85 + brasa * 0.14) * (1.0 - negativo);
+    col += tono.rgb * (filo * 0.85 + brasa * 0.14) * (1.0 - negativo) * tapa;
 
     col = mix(col, papel.rgb, texture(letras, uv).a * (1.0 - negativo));
 

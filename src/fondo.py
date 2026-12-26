@@ -72,12 +72,13 @@ def luna(c, l):
     azar = random.Random(21)
 
     def monte(cumbres, color):
-        pts = []
+        pts, roca = [], 0
         for (ax, ay), (bx, by) in zip(cumbres, cumbres[1:]):
             for i in range(40):
                 t = i / 40
                 suave = (1 - math.cos(t * math.pi)) / 2
-                pts.append((ax + (bx - ax) * t, ay + (by - ay) * (t * .6 + suave * .4) + azar.uniform(-4, 4)))
+                roca = roca * .6 + azar.uniform(-2.6, 2.6)          # rugoso, pero sin peldaños
+                pts.append((ax + (bx - ax) * t, ay + (by - ay) * (t * .6 + suave * .4) + roca))
         pts += [cumbres[-1], (W, H), (0, H)]
         l.capa(lambda d, k: d.polygon([(x * k, y * k) for x, y in pts], fill=l.rgb(color)))
 
@@ -114,7 +115,7 @@ def enso(c, l):
                 g = (4.6 - 2.6 * t) * (1 - .4 * abs(sesgo)) * min(1, .45 + (i - arranque) / 14)
                 x, y = cx + math.cos(a) * rad, cy + math.sin(a) * rad
                 d.ellipse([(x - g) * k, (y - g) * k, (x + g) * k, (y + g) * k], fill=l.rgb(papel, int(255 * alfa * (1 - .35 * t))))
-    l.capa(trazo)
+    l.capa(trazo, .8)                      # sin él, las cerdas quedan dentadas
     _sello(l, c, cx + 300, cy + 300, "間", 90)
 
 

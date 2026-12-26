@@ -7,7 +7,7 @@ interruptor: lo activas y cambia todo el aspecto; lo desactivas y tu escritorio 
 
 ![animación de liberación](docs/img/liberation-minimal.webp)
 
-▶ [Ver con sonido (MP4, 1280×800, 60 fps)](docs/video/liberation-minimal.mp4)
+▶ [Ver con sonido (MP4, 1920×1200, 60 fps)](docs/video/liberation-minimal.mp4)
 
 ## Qué incluye
 
@@ -165,9 +165,11 @@ python3 tema.py paquete tensa-zangetsu   # cambiar
 
 ![Tensa Zangetsu: imagen de la terminal, reloj y barra](docs/img/tensa-zangetsu-desktop.png)
 
+*Montaje hecho con las propias piezas del tema.*
+
 Tensa Zangetsu trae además sus propias piezas de escritorio: una luna negra que cuelga de una cadena y
 cuyo filo rojo se llena con los minutos (clic: calendario y un pequeño Getsuga), cinco diseños para
-la barra y una imagen de terminal sin marco, sobre el fondo de tu propia terminal.
+la barra y una lámina de terminal con Ichigo ante la luna.
 Las notificaciones suenan a dos eslabones que se rozan y el kanji del espacio de trabajo se parte en dos.
 En el bloqueo la cadena es el cerrojo: sostiene una luna negra con la hora dentro y se hunde en el agua
 donde escribes la clave ([vista](docs/img/tensa-zangetsu-lock.jpg), simulada).

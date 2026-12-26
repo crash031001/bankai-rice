@@ -7,7 +7,7 @@ turn it on for the whole look, turn it off and your desktop goes back to how it 
 
 ![liberation animation](docs/img/liberation-minimal.webp)
 
-▶ [Watch with sound (MP4, 1280×800, 60 fps)](docs/video/liberation-minimal.mp4)
+▶ [Watch with sound (MP4, 1920×1200, 60 fps)](docs/video/liberation-minimal.mp4)
 
 ## What you get
 
@@ -166,9 +166,11 @@ python3 tema.py paquete tensa-zangetsu   # switch
 
 ![Tensa Zangetsu: terminal art, desktop clock and bar](docs/img/tensa-zangetsu-desktop.png)
 
+*Mockup drawn with the theme's own pieces.*
+
 Tensa Zangetsu also has its own desktop pieces: a black moon hanging from a chain, whose red edge
 fills with the minutes (click it for the calendar and a small Getsuga); five bar designs; and
-terminal art with no frame, on your terminal's own background. Notifications ring like two links
+terminal art of Ichigo against the moon. Notifications ring like two links
 touching, and the workspace kanji is cut in half as you switch. On the lock screen the chain is the lock: it
 holds a black moon with the time inside and sinks into the water where you type your password
 ([preview](docs/img/tensa-zangetsu-lock.jpg), mockup). The clock burns with the same aura, still or

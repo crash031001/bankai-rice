@@ -113,22 +113,31 @@ Item {
                         PathAngleArc { radiusX: 560 * e.u; radiusY: 560 * e.u; startAngle: 0; sweepAngle: 360 }
                     }
                 }
-                Rectangle {
-                    width: 620 * e.u * (0.94 + 0.06 * e.frena(e.tramo(e.aparece, e.golpe)) + 0.16 * e.suelto)
-                    height: width; radius: width / 2
-                    x: -width / 2; y: -height / 2
-                    color: e.acento
+                Shape {           // un Rectangle con radius deja ver las facetas a este tamaño
+                    preferredRendererType: Shape.CurveRenderer
+                    scale: 0.94 + 0.06 * e.frena(e.tramo(e.aparece, e.golpe)) + 0.16 * e.suelto
+                    transformOrigin: Item.TopLeft
                     opacity: 0.92
+                    ShapePath {
+                        strokeWidth: -1; fillColor: e.acento
+                        PathAngleArc { radiusX: 310 * e.u; radiusY: 310 * e.u; startAngle: 0; sweepAngle: 360 }
+                    }
                 }
             }
             // onda expansiva: una sola
-            Rectangle {
+            Shape {
+                id: onda
                 readonly property real v: e.frena(e.tramo(e.suelta, e.suelta + 0.7))
-                width: (620 + 1900 * v) * e.u; height: width; radius: width / 2
-                x: e.width / 2 - width / 2; y: luna.y - height / 2
-                color: "transparent"
-                border { width: Math.max(1, 26 * e.u * (1 - v)); color: e.papel }
-                opacity: e.t >= e.suelta ? 1 - v : 0
+                readonly property real grosor: Math.max(1, 26 * e.u * (1 - v))
+                readonly property real radio: (310 + 950 * v) * e.u - grosor / 2
+                x: e.width / 2; y: luna.y
+                preferredRendererType: Shape.CurveRenderer
+                visible: e.t >= e.suelta && v < 1
+                opacity: 1 - v
+                ShapePath {
+                    strokeWidth: onda.grosor; strokeColor: e.papel; fillColor: "transparent"
+                    PathAngleArc { radiusX: onda.radio; radiusY: onda.radio; startAngle: 0; sweepAngle: 360 }
+                }
             }
 
             // reiatsu
