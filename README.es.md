@@ -76,7 +76,14 @@ Cierra sesión una vez para que se carguen las tipografías nuevas.
 
 ## Personalizar
 
-Todo está en `~/.config/bankai-rice/`.
+Abre **Bankai Rice Settings** en tu menú de aplicaciones. Todo se cambia con un clic y se ve al momento:
+Bankai, animación, velocidad, sonido, nombre, diseño de la barra, aura e iconos del reloj, fondo de
+bloqueo y efectos. La ventana sale en español o inglés, según tu sistema.
+
+![Ventana de ajustes](docs/img/settings.png)
+
+¿Prefieres archivos o la terminal? Todo está en `~/.config/bankai-rice/`, y
+`python3 ~/.local/share/bankai-rice/tema.py ajuste` enumera cada opción.
 
 | Archivo | Qué cambia |
 |---|---|
@@ -84,7 +91,7 @@ Todo está en `~/.config/bankai-rice/`.
 | `colores.txt` | todos los colores (o usa **Bankai Rice Colors** en el menú) |
 | `bankai-nombre.txt` | el nombre de *tu* Bankai (estilo clásico) |
 | `fondo-bloqueo.txt` | `luna`, `enso`, `sakura`, `seleccionado` o la ruta de tu imagen |
-| `bankai.txt` | diseño de la barra (o usa **Bankai Rice Selector**, pestaña *Barra*) |
+| `bankai.txt` | diseño de la barra (o la pestaña *Barra*) |
 | `iconos.txt` | iconos de la tira del reloj |
 
 | Clave de `efectos.txt` | Valores |
@@ -142,7 +149,7 @@ Noctalia puede conservar algunas entradas de widgets desactivados en su `setting
 
 ## Elige tu Bankai
 
-Abre **Bankai Rice Selector**, o:
+Abre **Bankai Rice Settings**, o:
 
 ```bash
 cd ~/.local/share/bankai-rice
@@ -163,7 +170,7 @@ la barra y una imagen de terminal sin marco, sobre el fondo de tu propia termina
 Las notificaciones suenan a dos eslabones que se rozan y el kanji del espacio de trabajo se parte en dos.
 En el bloqueo la cadena es el cerrojo: sostiene una luna negra con la hora dentro y se hunde en el agua
 donde escribes la clave ([vista](docs/img/tensa-zangetsu-lock.jpg), simulada).
-El reloj arde con la misma aura, quieta o viva: elígela en la pestaña Reloj del selector o con `tema.py aura viva`.
+El reloj arde con la misma aura, quieta o viva: elígela en la pestaña *Reloj* o con `tema.py aura viva`.
 
 **Animación:** cada paquete incluido tiene dos versiones, corta y extendida. Elige en el selector
 (pestaña *Animación*) o con `tema.py estilo minimo` / `tema.py estilo clasico`.
@@ -173,7 +180,7 @@ El reloj arde con la misma aura, quieta o viva: elígela en la pestaña Reloj de
 | ![Mínima](docs/img/tensa-zangetsu-minimal.webp) | ![Clásica](docs/img/tensa-zangetsu-classic.webp) |
 | [Ver con sonido](docs/video/tensa-zangetsu-minimal.mp4) | [Ver con sonido](docs/video/tensa-zangetsu-classic.mp4) |
 
-**Diseño de la barra:** abre **Bankai Rice Selector**, pestaña *Barra*, y haz clic en uno. Cambia al
+**Diseño de la barra:** abre **Bankai Rice Settings**, pestaña *Barra*, y haz clic en uno. Cambia al
 momento y cada Bankai recuerda el suyo. Los cuatro diseños clásicos valen con cualquier paquete.
 
 ![Diseños de la barra en el selector](docs/img/bar-selector.png)

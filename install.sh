@@ -60,6 +60,8 @@ fi
 echo "== Installing / Instalando en $APP"
 if [ -f "$HOME/.local/state/bankai-rice/antes.json" ]; then
     echo "The theme is ON: switch it off before updating / Desactiva el tema antes de actualizar."
+    echo "If that fails (1.1.0 or older), close any workspace that has a name instead of a number and retry."
+    echo "Si falla (1.1.0 o anterior), cierra los espacios de trabajo que tengan nombre en vez de número y repite."
     exit 1
 fi
 mkdir -p "$APP" "$MENU"
@@ -75,14 +77,14 @@ acceso() { # archivo  nombre  comentario  icono  terminal  comando
 }
 acceso bankai-rice "Bankai Rice" "Toggle the theme / Activar o desactivar" preferences-desktop-theme false "python3 $APP/tema.py alternar"
 acceso bankai-rice-colores "Bankai Rice Colors" "Theme colors / Colores del tema" preferences-desktop-color false "python3 $APP/colores.py"
-acceso bankai-rice-selector "Bankai Rice Selector" "Choose your Bankai and bar design / Elige tu Bankai y el diseño de la barra" preferences-desktop-wallpaper false "python3 $APP/selector.py"
+acceso bankai-rice-selector "Bankai Rice Settings" "Bankai, animation, bar, clock, lock screen and effects / Ajustes del tema" preferences-desktop-wallpaper false "python3 $APP/selector.py"
 acceso bankai-rice-arranque "Bankai Rice Boot Splash" "Optional, asks for password / Opcional, pide contraseña" preferences-system true "bash $APP/arranque.sh"
 
 cat <<FIN
 
 Done / Listo.
   Toggle / Activar:   "Bankai Rice" in your app menu,  or   python3 $APP/tema.py
-  Choose a Bankai / Elegir Bankai:  "Bankai Rice Selector",  or   python3 $APP/tema.py paquete tensa-zangetsu
-  Settings / Ajustes: ~/.config/bankai-rice/
+  Settings window / Ventana de ajustes:  "Bankai Rice Settings",  or   python3 $APP/selector.py
+  Files / Archivos: ~/.config/bankai-rice/
   Remove / Quitar:    $APP/uninstall.sh
 FIN

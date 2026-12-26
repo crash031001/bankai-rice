@@ -23,7 +23,7 @@ Item {
         onLoaded: {
             const o = {}
             for (const linea of text().split("\n")) {
-                const m = linea.match(/^\s*(\w+)\s*=\s*(\w+)/)
+                const m = linea.match(/^\s*(\w+)\s*=\s*([\w-]+)/)
                 if (m) o[m[1]] = m[2]
             }
             e.opciones = o

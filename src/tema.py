@@ -9,6 +9,7 @@ import hashlib, json, os, re, shutil, subprocess, sys, tempfile, wave
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from PIL import Image
 import dolphin, efectos, ff, figura, fondo, paquetes, sonido, trazo
 from rutas import APP, CONF, STATE
 
@@ -305,7 +306,7 @@ def barra():
 
 def renombrar(kanji=True):
     for w in _json("hyprctl", "workspaces"):
-        i = w.get("id")          # los que tienen nombre propio («gaming») no llevan número
+        i = w.get("id")          # los que tienen nombre propio no llevan número
         if isinstance(i, int) and 1 <= i <= len(KANJI):
             nombre = KANJI[i - 1] if kanji else str(i)
             run("hyprctl", "dispatch", f'hl.dsp.workspace.rename({{ workspace = {i}, name = "{nombre}" }})')
@@ -612,11 +613,8 @@ def activar():
         if ruta == "bar.@.center":
             ruta, valor = f"bar.{barra()}.center", centro
         if ruta == "lockscreen.transition":
-            op = efectos.opciones()
-            if op["animacion"]:   # la liberación ES la transición: la de Noctalia la retrasaría
-                valor = "[]"
-            elif not op["transicion"]:
-                continue
+            poner_transicion()
+            continue
         if valor is None:  # lo pone poner_fondo() junto con la paleta
             continue
         cset(ruta, valor)
@@ -688,6 +686,12 @@ def elegir_bankai(n):
     print(f"Barra: {todos[n][0]}" + ("" if ESTADO.exists() else ". Se verá al activar el tema."))
 
 
+def poner_transicion():
+    """Cómo aparece el bloqueo: con la animación encendida, al instante (ella ES la transición); si no, tinta o lo que tuvieras."""
+    op = efectos.opciones()
+    antes = json.loads(ESTADO.read_text())["claves"]
+    cset("lockscreen.transition", "[]" if op["animacion"] else '["melt"]' if op["transicion"] else antes["lockscreen.transition"])
+
 def _ajustar(clave, opciones, n, titulo):
     """Enseña o cambia un ajuste de efectos.txt; las capas lo leen al guardar."""
     puesto = efectos.opcion(clave)
@@ -710,6 +714,61 @@ def elegir_estilo(n=""):
 def elegir_aura(n=""):
     """El aura del reloj del escritorio, en los Bankai que la traen."""
     _ajustar("aura_reloj", AURAS, n, "Aura del reloj")
+
+
+_SI_NO = {"si": "sí", "no": "no"}
+AJUSTES = {      # clave de efectos.txt: (título, valores); el primero es el de fábrica
+    "animacion": ("Animación del Bankai", _SI_NO), "sonido": ("Sonido", {"templo": "Templo", "taiko": "Taiko", "acero": "Acero", "no": "Sin sonido"}),
+    "velocidad": ("Velocidad", {"normal": "Normal", "lenta": "Lenta", "rapida": "Rápida"}),
+    "estilo": ("Animación", ESTILOS), "aura_reloj": ("Aura del reloj", AURAS),
+    "viento": ("Movimiento del reloj", _SI_NO), "kanji": ("Kanji del espacio de trabajo", _SI_NO),
+    "estela": ("Estela del cursor en Kitty", _SI_NO), "aura": ("Aura de la ventana activa", _SI_NO),
+    "transicion": ("Transición de tinta al bloquear", _SI_NO), "monitor": ("Monitor del reloj", None)}
+
+def ajustar(clave="", n=""):
+    """Cualquier ajuste de efectos.txt, comprobado y aplicado al momento."""
+    if clave not in AJUSTES:
+        for k, (titulo, op) in AJUSTES.items():
+            print(f"{k:<11} {efectos.opcion(k) or '-':<9} {titulo}" + (f" ({' · '.join(op)})" if op else " (nombre de la pantalla o auto)"))
+        if clave:
+            sys.exit(f"«{clave}» no es un ajuste.")
+        return
+    titulo, op = AJUSTES[clave]
+    if clave == "monitor":
+        op = {"auto": "la del portátil", **{m: m for m, *_ in monitores()}}
+    _ajustar(clave, op, n, titulo)
+    if not n or not ESTADO.exists():      # lo demás lo leen las capas solas al guardar
+        return
+    if clave in ("animacion", "transicion"):
+        poner_transicion()
+    elif clave == "estela":
+        efectos.aplicar(resolver(leer_colores()))
+    elif clave == "aura":
+        JAPON_LUA.write_text(lua_japon(resolver(leer_colores())))
+        run("hyprctl", "reload")
+        renombrar()
+
+def elegir_fondo(n):
+    propio = os.path.expanduser(n)
+    if n not in (*fondo.NOMBRES, "propio", "seleccionado"):
+        try:
+            Image.open(propio).verify()
+        except Exception:
+            sys.exit(f"«{n}» no es un fondo incluido ni una imagen que se pueda abrir.")
+        n = str(Path(propio).resolve())
+    fondo_elegido()
+    lineas = FONDO_TXT.read_text().rstrip("\n").splitlines()
+    paquetes.escribir(FONDO_TXT, "\n".join([l for l in lineas if l.startswith(";")] + [n]) + "\n")
+    aplicar()
+    print("Fondo de bloqueo cambiado." if ESTADO.exists() else "Fondo elegido. Se verá al activar el tema.")
+
+def elegir_nombre(nombre="", lectura=""):
+    """El nombre que escribe la animación. Sin nada, vuelve el del paquete."""
+    nombre, lectura = nombre.strip() or PAQUETE["nombre"], lectura.strip() or ("" if nombre.strip() else PAQUETE["lectura"])
+    if len(nombre) > 12 or len(lectura) > 40 or not (nombre + lectura).isprintable() or nombre.startswith(";") or lectura.startswith(";"):
+        sys.exit("El nombre admite hasta 12 caracteres y la lectura hasta 40.")
+    paquetes.escribir(CONF / "bankai-nombre.txt", f"; Nombre de tu Bankai: kanji en la primera línea, lectura en la segunda.\n{nombre}\n{lectura}\n")
+    print(f"Nombre: {nombre} {lectura}".rstrip())
 
 
 def cambiar_paquete(ident):
@@ -775,11 +834,8 @@ def main():
         sys.exit(0)
     if orden == "fondo":
         if len(sys.argv) < 3:
-            sys.exit("Uso: tema.py fondo luna|enso|sakura|seleccionado|/ruta/imagen")
-        fondo_elegido()
-        lineas = FONDO_TXT.read_text().rstrip("\n").splitlines()
-        FONDO_TXT.write_text("\n".join([l for l in lineas if l.startswith(";")] + [sys.argv[2]]) + "\n")
-        aplicar()
+            sys.exit("Uso: tema.py fondo propio|luna|enso|sakura|seleccionado|/ruta/imagen")
+        elegir_fondo(sys.argv[2])
         sys.exit(0)
     if orden == "paquetes":
         ver_paquetes()
@@ -794,6 +850,12 @@ def main():
         sys.exit(0)
     if orden == "estilo":
         elegir_estilo(sys.argv[2] if len(sys.argv) > 2 else "")
+        sys.exit(0)
+    if orden == "ajuste":
+        ajustar(*sys.argv[2:4])
+        sys.exit(0)
+    if orden == "nombre":
+        elegir_nombre(*sys.argv[2:4])
         sys.exit(0)
     if orden == "aura":
         elegir_aura(sys.argv[2] if len(sys.argv) > 2 else "")

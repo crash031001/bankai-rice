@@ -3,13 +3,17 @@
 This project follows [Semantic Versioning](https://semver.org/) ·
 Este proyecto sigue [versionado semántico](https://semver.org/lang/es/).
 
-## [Unreleased · Sin publicar]
+## [1.3.0] - 2026-12-26
 
 ### Added · Añadido
+- "Bankai Rice Settings": one window for everything (Bankai, animation, speed, sound, name, bar, clock,
+  lock background and effects), in English and Spanish. `tema.py ajuste` does the same from a terminal.
+  "Bankai Rice Settings": una ventana para todo (Bankai, animación, velocidad, sonido, nombre, barra,
+  reloj, fondo de bloqueo y efectos), en español e inglés. `tema.py ajuste` hace lo mismo en la terminal.
 - Bankai packs: each one brings its own colors, name, lock wallpaper, window style, sound and
-  animation. Switch with "Bankai Rice Selector" or `tema.py paquete NAME`.
+  animation. Switch with "Bankai Rice Settings" or `tema.py paquete NAME`.
   Paquetes de Bankai: cada uno trae colores, nombre, fondo de bloqueo, estilo de ventanas, sonido y
-  animación. Se cambian con "Bankai Rice Selector" o `tema.py paquete NOMBRE`.
+  animación. Se cambian con "Bankai Rice Settings" o `tema.py paquete NOMBRE`.
 - First pack: Tensa Zangetsu (天鎖斬月). The original theme is now the pack `yozakura-issen`.
   Primer paquete: Tensa Zangetsu (天鎖斬月). El tema original pasa a ser el paquete `yozakura-issen`.
 - Two animations for Tensa Zangetsu, each with its own sound: minimal (the chain is cut and the black
@@ -25,15 +29,11 @@ Este proyecto sigue [versionado semántico](https://semver.org/lang/es/).
   changes the design. `tema.py bankai` lists them and `bankai siguiente` goes to the next one.
   Cinco diseños de barra para Tensa Zangetsu y una pestaña *Barra* en el selector con vista previa:
   un clic cambia el diseño. `tema.py bankai` los enumera y `bankai siguiente` pasa al próximo.
-- The login animation could be cut short at 9 s while the desktop was still loading.
-  La animación de entrada podía cortarse a los 9 s con el escritorio aún cargando.
 - Tensa Zangetsu also gets its own notification sound, a workspace kanji cut by a slash and its own
   clock icons. New icons for everyone: `cadena`, `hoja`, `llama`. Each pack remembers its icons.
   Tensa Zangetsu tiene además su sonido de notificación, el kanji del espacio de trabajo partido de un
   tajo y sus iconos de reloj. Iconos nuevos para todos: `cadena`, `hoja`, `llama`. Cada paquete
   recuerda los suyos.
-- Fixed: switching the theme on failed when a workspace had a name instead of a number.
-  Corregido: activar el tema fallaba si algún espacio de trabajo tenía nombre en vez de número.
 - Tensa Zangetsu lock screen redrawn as one scene: chain, black moon with the time inside, spiritual
   pressure and its reflection in the water.
   Bloqueo de Tensa Zangetsu redibujado como una sola escena: cadena, luna negra con la hora dentro,
@@ -45,7 +45,17 @@ Este proyecto sigue [versionado semántico](https://semver.org/lang/es/).
   Cambio seguro: se comprueba y ensaya antes, un cambio fallido o cortado se deshace, y tus retoques
   se guardan por separado en cada paquete.
 
+### Fixed · Corregido
+- Switching the theme on failed when a workspace had a name instead of a number.
+  Activar el tema fallaba si algún espacio de trabajo tenía nombre en vez de número.
+- The login animation could be cut short at 9 s while the desktop was still loading.
+  La animación de entrada podía cortarse a los 9 s con el escritorio aún cargando.
+- `monitor = DP-1` was read as `DP`, so the clock never moved to the chosen screen.
+  `monitor = DP-1` se leía como `DP`, así que el reloj nunca iba a la pantalla elegida.
+
 ## [1.2.0] - 2026-12-26
+
+Published together with 1.3.0 · Publicada junto con la 1.3.0.
 
 ### Changed · Cambiado
 - At login the animation covers the screen from its first frame and holds, with everything written
@@ -96,5 +106,6 @@ First public release · Primera versión pública.
 
 [1.0.0]: https://github.com/crash031001/bankai-rice/releases/tag/v1.0.0
 [1.0.1]: https://github.com/crash031001/bankai-rice/releases/tag/v1.0.1
-[1.2.0]: https://github.com/crash031001/bankai-rice/releases/tag/v1.2.0
+[1.3.0]: https://github.com/crash031001/bankai-rice/releases/tag/v1.3.0
+[1.2.0]: https://github.com/crash031001/bankai-rice/commit/8387eb1
 [1.1.0]: https://github.com/crash031001/bankai-rice/releases/tag/v1.1.0

@@ -75,7 +75,15 @@ Log out and back in once so the new fonts are picked up.
 
 ## Customize
 
-The interface and setting names are in Spanish. Everything lives in `~/.config/bankai-rice/`.
+Open **Bankai Rice Settings** from your app menu. Everything is one click away and shows right away:
+Bankai, animation, speed, sound, name, bar design, clock aura and icons, lock background and effects.
+The window is in English or Spanish, following your system (the color editor, terminal messages and
+setting names are in Spanish).
+
+![Settings window](docs/img/settings.png)
+
+Prefer files or the terminal? Everything lives in `~/.config/bankai-rice/`, and
+`python3 ~/.local/share/bankai-rice/tema.py ajuste` lists every option.
 
 | File | What it changes |
 |---|---|
@@ -83,7 +91,7 @@ The interface and setting names are in Spanish. Everything lives in `~/.config/b
 | `colores.txt` | every color (or use **Bankai Rice Colors** in the app menu) |
 | `bankai-nombre.txt` | the name of *your* Bankai (classic style) |
 | `fondo-bloqueo.txt` | `luna`, `enso`, `sakura`, `seleccionado` or a path to your image |
-| `bankai.txt` | bar design (or use **Bankai Rice Selector**, *Barra* tab) |
+| `bankai.txt` | bar design (or the *Bar* tab) |
 | `iconos.txt` | icons on the clock strip |
 
 | `efectos.txt` key | Values |
@@ -142,7 +150,7 @@ Noctalia may keep a few disabled widget entries in its `settings.toml`; they are
 
 ## Choose your Bankai
 
-Open **Bankai Rice Selector**, or:
+Open **Bankai Rice Settings**, or:
 
 ```bash
 cd ~/.local/share/bankai-rice
@@ -163,7 +171,7 @@ terminal art with no frame, on your terminal's own background. Notifications rin
 touching, and the workspace kanji is cut in half as you switch. On the lock screen the chain is the lock: it
 holds a black moon with the time inside and sinks into the water where you type your password
 ([preview](docs/img/tensa-zangetsu-lock.jpg), mockup). The clock burns with the same aura, still or
-moving: pick it in the selector's Reloj tab or with `tema.py aura viva`.
+moving: pick it in the *Clock* tab or with `tema.py aura viva`.
 
 **Animation:** every included pack has two versions, short and extended. Pick one in the selector
 (*Animación* tab) or with `tema.py estilo minimo` / `tema.py estilo clasico`.
@@ -173,7 +181,7 @@ moving: pick it in the selector's Reloj tab or with `tema.py aura viva`.
 | ![Minimal](docs/img/tensa-zangetsu-minimal.webp) | ![Classic](docs/img/tensa-zangetsu-classic.webp) |
 | [Watch with sound](docs/video/tensa-zangetsu-minimal.mp4) | [Watch with sound](docs/video/tensa-zangetsu-classic.mp4) |
 
-**Bar design:** open **Bankai Rice Selector**, *Barra* tab, and click one. It changes right away, and
+**Bar design:** open **Bankai Rice Settings**, *Bar* tab, and click one. It changes right away, and
 each Bankai remembers its own. The four classic designs work with every pack.
 
 ![Bar designs in the selector](docs/img/bar-selector.png)

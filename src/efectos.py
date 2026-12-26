@@ -15,7 +15,7 @@ TODOS = ("animacion", "sonido", "estela", "viento", "kanji", "aura", "transicion
 def opciones():
     """Lee efectos.txt, añadiendo las líneas que falten."""
     texto = TXT.read_text() if TXT.exists() else "; Efectos del tema japonés: cambia si por no para apagarlos.\n"
-    hay = dict(re.findall(r"^\s*(\w+)\s*=\s*(\w+)", texto, re.M))
+    hay = dict(re.findall(r"^[ \t]*(\w+)[ \t]*=[ \t]*([\w-]+)", texto, re.M))
     faltan = [k for k in TODOS if k not in hay]
     if faltan:
         TXT.write_text(texto.rstrip("\n") + "\n" + "".join(f"{k} = si\n" for k in faltan))
@@ -24,7 +24,7 @@ def opciones():
 
 def opcion(clave, defecto=""):
     """Un ajuste con valor propio (estilo, velocidad, sonido…)."""
-    m = re.search(rf"^\s*{clave}\s*=\s*(\w+)", TXT.read_text(), re.M) if TXT.exists() else None
+    m = re.search(rf"^[ \t]*{clave}[ \t]*=[ \t]*([\w-]+)", TXT.read_text(), re.M) if TXT.exists() else None
     return m[1] if m else defecto
 
 
