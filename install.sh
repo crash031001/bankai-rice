@@ -65,7 +65,7 @@ fi
 mkdir -p "$APP" "$MENU"
 cp -r "$AQUI"/src/. "$APP"/
 cp "$AQUI/uninstall.sh" "$AQUI/VERSION" "$APP"/
-chmod +x "$APP"/tema.py "$APP"/colores.py "$APP"/liberar.py "$APP"/arranque.sh "$APP"/uninstall.sh
+chmod +x "$APP"/tema.py "$APP"/colores.py "$APP"/selector.py "$APP"/liberar.py "$APP"/arranque.sh "$APP"/uninstall.sh
 python3 "$APP/tema.py" inicializar
 
 acceso() { # archivo  nombre  comentario  icono  terminal  comando
@@ -75,12 +75,14 @@ acceso() { # archivo  nombre  comentario  icono  terminal  comando
 }
 acceso bankai-rice "Bankai Rice" "Toggle the theme / Activar o desactivar" preferences-desktop-theme false "python3 $APP/tema.py alternar"
 acceso bankai-rice-colores "Bankai Rice Colors" "Theme colors / Colores del tema" preferences-desktop-color false "python3 $APP/colores.py"
+acceso bankai-rice-selector "Bankai Rice Selector" "Choose your Bankai / Elige tu Bankai" preferences-desktop-wallpaper false "python3 $APP/selector.py"
 acceso bankai-rice-arranque "Bankai Rice Boot Splash" "Optional, asks for password / Opcional, pide contraseña" preferences-system true "bash $APP/arranque.sh"
 
 cat <<FIN
 
 Done / Listo.
   Toggle / Activar:   "Bankai Rice" in your app menu,  or   python3 $APP/tema.py
+  Choose a Bankai / Elegir Bankai:  "Bankai Rice Selector",  or   python3 $APP/tema.py paquete tensa-zangetsu
   Settings / Ajustes: ~/.config/bankai-rice/
   Remove / Quitar:    $APP/uninstall.sh
 FIN

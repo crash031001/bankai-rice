@@ -1,0 +1,168 @@
+import QtQuick
+
+// 天鎖斬月: cielo, cadena, cortar, luna. El nombre es la partitura:
+// la cadena se tensa ante la luna, el corte la parte, y la luna misma, ya negra, abre el escritorio.
+Item {
+    id: e
+    property real t: 0
+    property real espera: 0          // al encender: tiempo parado mientras carga el escritorio
+    property bool entrada: false     // al encender: nace de la tinta, sin calcar el bloqueo
+    property color acento: "#e6474c"
+    property color tinta: "#09090b"
+    property color papel: "#f0ebe2"
+    property color base: "#0e0e11"
+    property string fondo: ""
+    property bool estirar: false
+    property color relleno: "#000000"
+    property real velo: 0
+    property string nombre: "天鎖斬月"
+    property string lectura: "TENSA ZANGETSU"
+    property string piezas: "gen"    // carpeta con cadena y ruido
+
+    // ---- partitura (segundos) ---- el reposo es en 1.10
+    readonly property real golpe: 1.30
+    readonly property real suelta: 1.52
+    readonly property real fin: 2.50
+
+    function tramo(a, b) { return Math.max(0, Math.min(1, (t - a) / (b - a))) }
+    function frena(x) { return 1 - Math.pow(1 - x, 4) }
+    function suave(x) { return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2 }
+
+    readonly property real u: height / 1000
+    readonly property real reloj: t + espera
+    readonly property bool impacto: t >= golpe && t < golpe + 0.09
+    readonly property real roto: Math.max(0, t - golpe)
+    readonly property real recoge: suave(tramo(1.12, golpe))          // aire que se contiene
+    readonly property real temblor: t < golpe ? 0.35 * recoge : Math.pow(1 - tramo(golpe, golpe + 0.32), 2)
+
+    readonly property real alto: Math.min(172, 760 / Math.max(1, nombre.length)) * u      // cabe aunque cambies el nombre
+
+    FontLoader { id: pincel; source: "../../liberacion/YujiSyuku-Regular.ttf" }
+
+    // el nombre: cada kanji entra de un tajo, en su sitio
+    Item {
+        id: rotulo
+        anchors.fill: parent
+        Repeater {
+            model: e.nombre.length
+            Item {
+                id: caja
+                required property int index
+                readonly property real v: e.frena(e.tramo(0.46 + index * 0.12, 0.70 + index * 0.12))
+                x: e.width * 0.17 - width / 2 + (1 - v) * 60 * e.u
+                y: e.height * 0.5 + (index - e.nombre.length / 2) * e.alto
+                width: 190 * e.u * v; height: e.alto
+                clip: true
+                Text {
+                    width: 190 * e.u; height: parent.height
+                    horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                    text: e.nombre.charAt(caja.index); color: "#ffffff"
+                    font { family: pincel.name; pixelSize: e.alto * 0.92 }
+                }
+            }
+        }
+        Text {
+            x: e.width * 0.17 + 128 * e.u; y: e.height * 0.5 - width / 2
+            transformOrigin: Item.TopLeft
+            rotation: 90
+            text: e.lectura; color: "#ffffff"
+            opacity: 0.75 * e.tramo(0.86, 1.06)
+            font { family: pincel.name; pixelSize: 25 * e.u; letterSpacing: 13 * e.u }
+        }
+    }
+    ShaderEffectSource {
+        id: texLetras
+        sourceItem: rotulo; hideSource: true; visible: false
+        live: e.t < e.golpe
+    }
+    Image { id: nubes; source: e.piezas + "/ruido.png"; visible: false; smooth: true }
+    ShaderEffectSource { id: texRuido; sourceItem: nubes; wrapMode: ShaderEffectSource.Repeat; visible: false; live: false; smooth: true; hideSource: true }
+
+    ShaderEffect {
+        anchors.fill: parent
+        property real time: e.reloj
+        property real ratio: width / height
+        property real luna: e.suave(e.tramo(0.28, 0.95))
+        property real humo: e.suave(e.tramo(0.45, 1.10)) * (0.50 + 0.04 * Math.sin(e.espera * 1.3)) * (1 - 0.75 * e.recoge) + 0.10 * e.tramo(e.golpe, e.suelta)
+        property real carga: e.tramo(e.golpe + 0.05, e.golpe + 0.12)
+        property real negativo: e.impacto ? 1 : 0
+        property real retro: -0.03 * e.recoge * (e.t < e.golpe ? 1 : 0) + 2.1 * Math.pow(e.tramo(e.golpe + 0.12, e.suelta + 0.16), 2.4)
+        property real avance: -1.30 + 3.05 * Math.pow(e.tramo(e.suelta + 0.10, 2.34), 1.35)
+        property color tono: e.acento
+        property color papel: e.papel
+        property color tinta: e.tinta
+        property var ruido: texRuido
+        property var letras: texLetras
+        fragmentShader: "getsuga.frag.qsb"
+        transform: Translate { x: Math.sin(e.t * 91) * 9 * e.u * e.temblor; y: Math.cos(e.t * 77) * 7 * e.u * e.temblor }
+        // el temblor no debe dejar rendijas en los bordes
+        scale: 1 + 0.02 * Math.min(1, e.temblor * 4)
+    }
+
+    // ---- la cadena ----
+    readonly property int eslabones: 40
+    readonly property real cx0: -0.04 * width
+    readonly property real cy0: -0.08 * height
+    readonly property real cx1: 1.04 * width
+    readonly property real cy1: 0.86 * height
+    readonly property real paso: Math.hypot(cx1 - cx0, cy1 - cy0) / (eslabones - 1)
+    readonly property real inclina: Math.atan2(cy1 - cy0, cx1 - cx0)
+    readonly property int partida: 23                                    // el eslabón que se corta: sobre la luna
+    readonly property real comba: 230 * u * (1 - frena(tramo(0.05, 0.50)))
+        + 9 * u * Math.sin(reloj * 2.1) * tramo(0.5, 1.1) * (1 - recoge)
+        + 26 * u * Math.exp(-Math.max(0, t - 0.42) * 7) * Math.sin(Math.max(0, t - 0.42) * 46)
+
+    Repeater {
+        model: e.eslabones
+        Image {
+            required property int index
+            readonly property real k: index / (e.eslabones - 1)
+            readonly property int lado: index < e.partida ? -1 : 1
+            readonly property real lejos: Math.abs(index - e.partida)
+            readonly property real r1: (index * 0.618034) % 1 - 0.5
+            readonly property real r2: (index * 0.754877) % 1 - 0.5
+            // entra desde las dos esquinas hacia el centro
+            readonly property real llega: e.frena(e.tramo(0.03, 0.40))
+            readonly property real fuera: (1 - llega) * e.width * 0.62 * lado
+            // al partirse, el tirón corre desde el corte hacia los extremos
+            readonly property real v: Math.max(0, e.roto - 0.09 - lejos * 0.007)
+            readonly property real fuerza: 1 / (1 + lejos * 0.10)
+            readonly property real sx: lado * (1 - Math.exp(-v * 5)) * (120 + 520 * fuerza) * e.u + r1 * 260 * v * e.u
+            readonly property real sy: (-(1 - Math.exp(-v * 6)) * 210 * fuerza + r2 * 300 * v + 1750 * v * v) * e.u
+            source: e.piezas + "/eslabon-" + index % 2 + ".png"
+            width: e.paso * 1.52; height: width * 0.5
+            mipmap: true; antialiasing: true
+            x: e.cx0 + (e.cx1 - e.cx0) * k + fuera + sx - width / 2
+            y: e.cy0 + (e.cy1 - e.cy0) * k + fuera * Math.tan(e.inclina) + sy + e.comba * Math.sin(Math.PI * k) - height / 2
+            rotation: e.inclina * 180 / Math.PI + e.comba / e.u * 0.05 * Math.cos(Math.PI * k) + v * (r2 * 900 + lado * 120)
+            visible: !e.impacto && y < e.height + height
+            opacity: 1 - e.tramo(e.fin - 0.12, e.fin)
+        }
+    }
+    // en el impacto la cadena se ve como tinta sobre papel: una sola línea, ya cortada
+    Item {
+        visible: e.impacto
+        x: e.cx0; y: e.cy0; rotation: e.inclina * 180 / Math.PI; transformOrigin: Item.TopLeft
+        Rectangle { y: -3 * e.u; height: 6 * e.u; width: e.paso * (e.partida - 0.9); color: e.tinta }
+        Rectangle { y: -3 * e.u; height: 6 * e.u; x: e.paso * (e.partida + 0.9); width: e.paso * (e.eslabones - e.partida); color: e.tinta }
+    }
+    // el tajo, perpendicular a la cadena: existe solo en el impacto
+    Rectangle {
+        visible: e.impacto
+        width: e.height * 1.9; height: 13 * e.u * (1 - 0.6 * e.tramo(e.golpe, e.golpe + 0.09)); color: e.acento
+        x: e.cx0 + (e.cx1 - e.cx0) * e.partida / (e.eslabones - 1) - width / 2
+        y: e.cy0 + (e.cy1 - e.cy0) * e.partida / (e.eslabones - 1) - height / 2
+        rotation: e.inclina * 180 / Math.PI - 78
+        antialiasing: true
+    }
+
+    // al desbloquear: la pantalla de bloqueo, calcada, se hunde en la tinta
+    Item {
+        anchors.fill: parent
+        visible: !e.entrada && e.t < 0.30
+        opacity: 1 - e.suave(e.tramo(0.02, 0.30))
+        Rectangle { anchors.fill: parent; color: e.relleno }
+        Image { anchors.fill: parent; source: e.fondo; fillMode: e.estirar ? Image.Stretch : Image.PreserveAspectFit; mipmap: true }
+        Rectangle { anchors.fill: parent; color: e.base; opacity: e.velo }
+    }
+}

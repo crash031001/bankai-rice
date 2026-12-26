@@ -14,5 +14,19 @@ Remove personal data before pasting logs · Quita datos personales antes de pega
 Keep every change reversible: whatever `activar` changes, `desactivar` must restore.
 Todo cambio debe poder deshacerse: lo que `activar` modifique, `desactivar` lo tiene que devolver.
 
+## Bankai packs · Paquetes de Bankai
+
+A pack is a folder with a `paquete.json` · Un paquete es una carpeta con un `paquete.json`:
+`formato` (1), `nombre`, `lectura`, `descripcion`, `colores`, `fondo`, `ventanas`, `animacion`.
+See · Mira `src/bankai/tensa-zangetsu/`.
+
+- **Your own, data only · Propio, solo datos:** `~/.config/bankai-rice/paquetes/my-pack/paquete.json`.
+  Code is never run from there · Nunca se ejecuta código de ahí.
+- **Included in the project, may have code · Incluido en el proyecto, puede llevar código:**
+  `src/bankai/`, with `Escena.qml` (`t` in seconds; it must rest cleanly at `pausa`, be fully
+  transparent at `fin`) and `piezas.py`. It is reviewed before merging · Se revisa antes de aceptarlo.
+- Original art only: no screenshots, logos or audio from the anime ·
+  Solo arte original: sin capturas, logos ni audio del anime.
+
 If you edit `aura.frag`, rebuild it · Si editas `aura.frag`, recompílalo:
 `/usr/lib/qt6/bin/qsb --qt6 -o aura.frag.qsb aura.frag`

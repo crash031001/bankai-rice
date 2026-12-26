@@ -137,6 +137,25 @@ activadas** (Ajustes → Temas): activa Hyprland, GTK, Qt, KDE y Kitty para el e
 
 Noctalia puede conservar algunas entradas de widgets desactivados en su `settings.toml`; no molestan.
 
+## Elige tu Bankai
+
+Abre **Bankai Rice Selector**, o:
+
+```bash
+cd ~/.local/share/bankai-rice
+python3 tema.py paquetes                 # ver los que hay
+python3 tema.py paquete tensa-zangetsu   # cambiar
+```
+
+| Paquete | |
+|---|---|
+| `yozakura-issen` 夜桜一閃 | Original: cerezos de noche, tinta y un solo tajo |
+| `tensa-zangetsu` 天鎖斬月 | Ichigo Kurosaki: cadena, luna negra y Getsuga ([video](docs/video/tensa-zangetsu.mp4)) |
+
+Cada paquete se comprueba antes de tocar nada; si el cambio falla o se corta, sigues con el anterior.
+Tus colores, nombre y fondo se guardan por separado en cada uno. La animación de Tensa Zangetsu tiene
+un destello claro muy breve; con `animacion = no` en `efectos.txt` se apagan las animaciones.
+
 ## Animación de arranque (opcional, léelo antes)
 
 **Bankai Rice Boot Splash** cambia el tema de Plymouth y **regenera el initramfs** con `sudo`.

@@ -109,6 +109,22 @@ def hoja():
     return sil * 1.3 + (shing * 0.7 + sordo * 0.9) * np.clip(u * 900, 0, 1)
 
 
+def componer(nombre, velocidad, dur, pausa, partitura):
+    """Para los paquetes: partitura(poner, f, taller) coloca sonidos en segundos de la animación."""
+    if (DIR / f"{nombre}-{velocidad}-b.wav").exists():
+        return
+    f = VELOCIDADES[velocidad]
+    total = np.zeros(int((dur * f + 1.6) * HZ))
+
+    def poner(seg, onda, vol):
+        i = max(0, int(seg * f * HZ))
+        n = min(len(onda), len(total) - i)
+        if n > 0:
+            total[i:i + n] += onda[:n] * vol
+    partitura(poner, f, globals())
+    _guardar(total, f"{nombre}-{velocidad}", pausa * f)
+
+
 def crear_minimo(velocidad):
     f = VELOCIDADES[velocidad]
     total = np.zeros(int((2.6 * f + 1.6) * HZ))

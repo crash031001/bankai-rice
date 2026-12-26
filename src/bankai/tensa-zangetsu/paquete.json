@@ -1,0 +1,42 @@
+{
+  "formato": 1,
+  "nombre": "天鎖斬月",
+  "lectura": "TENSA ZANGETSU",
+  "descripcion": {
+    "es": "Ichigo Kurosaki. Una cadena se tensa ante la luna; el corte la parte y la luna, ya negra, abre el escritorio.",
+    "en": "Ichigo Kurosaki. A chain tightens across the moon; the cut breaks it and the moon, now black, opens your desktop."
+  },
+  "fondo": "propio",
+  "colores": {
+    "acento": "#e6474c",
+    "secundario": "#d8d0c4",
+    "terciario": "#e08a4a",
+    "error": "#ff6b5e",
+    "fondo": "#0e0e11",
+    "panel": "#1a1a1f",
+    "texto": "#ece7de",
+    "texto_suave": "#b5aea4",
+    "borde": "#46393c",
+    "ventana_inactiva": "#1f1f24",
+    "dol_carpetas": "#b8323a",
+    "term_seleccion": "#4a1f25",
+    "ansi_negro": "#1a1a1f",
+    "ansi_negro_claro": "#77706c",
+    "ansi_rojo": "#e6474c",
+    "ansi_rojo_claro": "#ff7a72",
+    "ansi_verde": "#94a583",
+    "ansi_verde_claro": "#b3c49f",
+    "ansi_amarillo": "#e08a4a",
+    "ansi_amarillo_claro": "#f2ab72",
+    "ansi_azul": "#8195ad",
+    "ansi_azul_claro": "#a3b6cc",
+    "ansi_magenta": "#b57f98",
+    "ansi_magenta_claro": "#d19fb5",
+    "ansi_cian": "#86a3a0",
+    "ansi_cian_claro": "#a8c2bf",
+    "ansi_blanco": "#cfc8bd",
+    "ansi_blanco_claro": "#f5f0e7"
+  },
+  "ventanas": { "redondeo": 0, "hueco": 5, "margen": 12, "borde": 1, "ritmo": 3 },
+  "animacion": { "pausa": 1.10, "corte": 1.62, "fin": 2.50 }
+}

@@ -3,6 +3,20 @@
 This project follows [Semantic Versioning](https://semver.org/) ·
 Este proyecto sigue [versionado semántico](https://semver.org/lang/es/).
 
+## [Unreleased · Sin publicar]
+
+### Added · Añadido
+- Bankai packs: each one brings its own colors, name, lock wallpaper, window style, sound and
+  animation. Switch with "Bankai Rice Selector" or `tema.py paquete NAME`.
+  Paquetes de Bankai: cada uno trae colores, nombre, fondo de bloqueo, estilo de ventanas, sonido y
+  animación. Se cambian con "Bankai Rice Selector" o `tema.py paquete NOMBRE`.
+- First pack: Tensa Zangetsu (天鎖斬月). The original theme is now the pack `yozakura-issen`.
+  Primer paquete: Tensa Zangetsu (天鎖斬月). El tema original pasa a ser el paquete `yozakura-issen`.
+- Safe switching: packs are checked and rehearsed first, a failed or interrupted switch is undone,
+  and your own tweaks are kept separately for each pack.
+  Cambio seguro: se comprueba y ensaya antes, un cambio fallido o cortado se deshace, y tus retoques
+  se guardan por separado en cada paquete.
+
 ## [1.2.0] - 2026-12-26
 
 ### Changed · Cambiado

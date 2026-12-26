@@ -152,7 +152,11 @@ def sakura(c, l):
     _sello(l, c, 190, 1190, "春")
 
 
-def dibujar(nombre, c, destino):
+def dibujar(nombre, c, destino, propio=None):
+    """propio: la función fondo(c, lienzo, borde) de un paquete."""
     l = Lienzo(borde(c))
-    {"luna": luna, "enso": enso, "sakura": sakura}[nombre](c, l)
+    if propio:
+        propio(c, l, borde(c))
+    else:
+        {"luna": luna, "enso": enso, "sakura": sakura}[nombre](c, l)
     l.guardar(Path(destino))

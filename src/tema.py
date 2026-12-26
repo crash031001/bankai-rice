@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Bankai Rice: interruptor del tema.  Uso: tema.py [alternar|activar|desactivar|aplicar|fondo X|bankai N|iconos A B C|inicializar]
+"""Bankai Rice: interruptor del tema.  Uso: tema.py [alternar|activar|desactivar|aplicar|paquetes|paquete X|fondo X|bankai N|iconos A B C|inicializar]
 
 Al activar guarda una foto de lo que va a tocar en ~/.local/state/bankai-rice/antes.json
 y al desactivar lo devuelve tal cual. Solo restaura esas claves: lo demás que cambies
 mientras el tema está puesto se conserva.
 """
-import hashlib, json, math, os, re, shutil, struct, subprocess, sys, wave
+import hashlib, json, math, os, re, shutil, struct, subprocess, sys, tempfile, wave
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import dolphin, efectos, ff, figura, fondo, trazo
+import dolphin, efectos, ff, figura, fondo, paquetes, sonido, trazo
 from rutas import APP, CONF, STATE
 
 H = Path.home()
@@ -92,7 +92,9 @@ for _n, _nombre, _a, _b in (("negro", "Negro", "#090618", "#727169"), ("rojo", "
                             ("cian", "Cian", "#6a9589", "#7aa89f"), ("blanco", "Blanco", "#c8c093", "#dcd7ba")):
     COLORES.append(("Terminal: 16 colores", f"ansi_{_n}", _nombre, _a))
     COLORES.append(("Terminal: 16 colores", f"ansi_{_n}_claro", f"{_nombre} brillante", _b))
-FABRICA = {c: v for _, c, _, v in COLORES}
+BASE = {c: v for _, c, _, v in COLORES}
+PAQUETE = paquetes.activo()
+FABRICA = {**BASE, **PAQUETE["colores"]}     # los colores de fábrica son los del paquete puesto
 HEX = re.compile(r"#?([0-9a-fA-F]{6})")
 
 def mezcla(a, b, t):
@@ -109,7 +111,7 @@ def leer_colores(archivo=COLORES_TXT):
                 elegidos[m.group(1)] = v if v == "auto" else "#" + v.lstrip("#")
     return elegidos
 
-def escribir_colores(col, archivo=COLORES_TXT):
+def texto_colores(col):
     lineas = ["; Colores de Bankai Rice. Formato: nombre = #rrggbb  (o \"auto\").",
               "; Tras editar a mano: abre \"Colores del tema\" y pulsa \"Aplicar\"."]
     grupo = None
@@ -118,7 +120,10 @@ def escribir_colores(col, archivo=COLORES_TXT):
             grupo = g
             lineas += ["", f"; --- {g} ---"]
         lineas.append(f"{c:<18} = {col[c]:<8} ; {nombre}")
-    archivo.write_text("\n".join(lineas) + "\n")
+    return "\n".join(lineas) + "\n"
+
+def escribir_colores(col, archivo=COLORES_TXT):
+    paquetes.escribir(archivo, texto_colores(col))
 
 def resolver(col):
     """Sustituye cada "auto" por su color real."""
@@ -168,8 +173,19 @@ def preparar_liberacion(c, bloqueo_info):
     for parte in ("cola", "cuerpo", "pelo"):
         (d / f"figura-{parte}.svg").write_text(figura.svg(c["acento"], papel, parte=parte))
     trazo.crear(d, c["acento"], papel)
-    (d / "config.json").write_text(json.dumps({
-        "acento": c["acento"], "tinta": mezcla(c["fondo"], "#000000", .35), "papel": papel, "base": c["fondo"], **bloqueo_info}, ensure_ascii=False))
+    cfg = {"acento": c["acento"], "tinta": mezcla(c["fondo"], "#000000", .35), "papel": papel, "base": c["fondo"], **bloqueo_info}
+    if PAQUETE["animacion"]:
+        cfg["propia"] = {"id": PAQUETE["id"], **PAQUETE["animacion"]}
+        preparar_piezas(PAQUETE, cfg)
+    paquetes.escribir(d / "config.json", json.dumps(cfg, ensure_ascii=False))
+
+def preparar_piezas(p, cfg):
+    """Imágenes y sonidos de la animación de un paquete, con sus colores."""
+    m = paquetes.piezas(p)
+    m.crear(p["carpeta"] / "gen", cfg)
+    if hasattr(m, "partitura"):
+        for vel in sonido.VELOCIDADES:
+            sonido.componer(p["id"], vel, p["animacion"]["fin"], p["animacion"]["pausa"], m.partitura)
 
 # Al encender, el cursor no se ve hasta que termina la entrada (lo devuelve shell.qml).
 # Solo si Hyprland acaba de nacer: así recargar la configuración nunca lo esconde.
@@ -194,7 +210,7 @@ end
 """
 
 def lua_japon(c):
-    return LUA + CURSOR_LUA + ('-- la liberación del Bankai aparece sin fundido y espera cargada\n'
+    return lua_ventanas() + CURSOR_LUA + ('-- la liberación del Bankai aparece sin fundido y espera cargada\n'
                   'hl.layer_rule({ name = "bankai", match = { namespace = "^bankai$" }, no_anim = true })\n'
                   f'hl.on("hyprland.start", function() hl.exec_cmd("env BANKAI_ENTRADA=1 qs -n -d -p {AQUI / "liberacion/shell.qml"}") end)\n'
                   f'hl.on("hyprland.start", function() hl.exec_cmd("qs -n -d -p {RELOJ}") end)\n'
@@ -209,10 +225,10 @@ def aplicar_paleta():
     antes = json.loads(ESTADO.read_text())
     if "dolphin" not in antes:  # anotar el esquema que tenía Dolphin antes de cambiarlo
         antes["dolphin"] = dolphin.esquema_actual()
-        ESTADO.write_text(json.dumps(antes, ensure_ascii=False, indent=2))
+        paquetes.escribir(ESTADO, json.dumps(antes, ensure_ascii=False, indent=2))
     if "qt6ct_iconos" not in antes and dolphin.base_iconos():
         antes["qt6ct_iconos"] = ini_linea(QT6CT, "icon_theme")
-        ESTADO.write_text(json.dumps(antes, ensure_ascii=False, indent=2))
+        paquetes.escribir(ESTADO, json.dumps(antes, ensure_ascii=False, indent=2))
     if dolphin.base_iconos():
         ini_poner(QT6CT, "icon_theme", ICONOS)
     dolphin.aplicar(c)
@@ -246,6 +262,15 @@ end
 """
 GANCHO = ('\n-- Bankai Rice (solo si está activado)\n'
           'if io.open(os.getenv("HOME") .. "/.config/hypr/bankai-rice.lua") then require("bankai-rice") end\n')
+
+def lua_ventanas():
+    """La forma y el ritmo de las ventanas los marca el paquete (enteros ya comprobados)."""
+    v, s = PAQUETE["ventanas"], LUA
+    for de, a in (("gaps_in = 6", f"gaps_in = {v['hueco']}"), ("gaps_out = 14", f"gaps_out = {v['margen']}"),
+                  ("border_size = 1", f"border_size = {v['borde']}"), ("rounding = 2", f"rounding = {v['redondeo']}"),
+                  ("speed = 5", f"speed = {v['ritmo'] + 1}"), ("speed = 4", f"speed = {v['ritmo']}")):
+        s = s.replace(de, a)
+    return s
 
 def _json(*a):
     try:
@@ -337,20 +362,27 @@ FONDO_TXT = CONF / "fondo-bloqueo.txt"
 def fondo_elegido():
     if not FONDO_TXT.exists():
         FONDO_TXT.write_text("; Fondo de la pantalla de bloqueo con el tema puesto. Última línea:\n"
-                             "; luna · enso · sakura · seleccionado (el de Noctalia) · /ruta/a/tu/imagen\nluna\n")
+                             "; propio (el del paquete, si trae) · luna · enso · sakura · seleccionado (el de Noctalia) · /ruta/a/tu/imagen\n"
+                             f"{PAQUETE['fondo']}\n")
     lineas = [l.strip() for l in FONDO_TXT.read_text().splitlines() if l.strip() and not l.startswith(";")]
     return lineas[-1] if lineas else "luna"
 
 def poner_fondo(c):
     """Pone el fondo del bloqueo y devuelve lo que la animación necesita para calcarlo."""
     n = fondo_elegido()
-    if n in fondo.NOMBRES:
-        clave = hashlib.sha1((n + c["fondo"] + c["acento"] + c["texto"] + c["panel"] + str((AQUI / "fondo.py").stat().st_mtime)).encode()).hexdigest()[:8]
+    propio = None
+    if n == "propio":
+        propio = getattr(paquetes.piezas(PAQUETE), "fondo", None)
+        n = PAQUETE["id"] if propio else "luna"
+    if n in fondo.NOMBRES or propio:
+        codigo = PAQUETE["carpeta"] / "piezas.py" if propio else AQUI / "fondo.py"
+        clave = hashlib.sha1((n + c["fondo"] + c["acento"] + c["texto"] + c["panel"] + str(codigo.stat().st_mtime)).encode()).hexdigest()[:8]
         ruta = CONF / "fondos" / f"{n}-{clave}.png"
         if not ruta.exists():
+            fondo.dibujar(n, c, ruta, propio)
             for viejo in ruta.parent.glob(f"{n}-*.png"):
-                viejo.unlink()
-            fondo.dibujar(n, c, ruta)
+                if viejo != ruta:
+                    viejo.unlink()
         # nítido y sin velo: los bordes de la imagen son del mismo color que el relleno
         info = {"fondo": str(ruta), "estirar": False, "relleno": fondo.borde(c), "velo": 0.0}
     else:
@@ -458,7 +490,7 @@ def inicializar():
         ("efectos.txt", "; Efectos de Bankai Rice: si / no\nanimacion = si\n; sonido: templo · taiko · acero · no\nsonido = templo\n"
                         "estela = si\nviento = si\nkanji = si\naura = si\ntransicion = si\n; velocidad: lenta · normal · rapida\nvelocidad = normal\n"
                         "; estilo de la liberación: minimo · clasico\nestilo = minimo\n; monitor del reloj colgante (vacío = la pantalla del portátil)\nmonitor =\n"),
-        ("bankai-nombre.txt", "; Nombre de tu Bankai: kanji en la primera línea, lectura en la segunda.\n夜桜一閃\nYOZAKURA ISSEN\n"),
+        ("bankai-nombre.txt", f"; Nombre de tu Bankai: kanji en la primera línea, lectura en la segunda.\n{PAQUETE['nombre']}\n{PAQUETE['lectura']}\n"),
         ("iconos.txt", "; Iconos de la tira del reloj: uno por línea, hasta cuatro. Se ven al guardar.\n"
                        "; Incluidos: " + " ".join(ICONOS_RELOJ) + "\n"
                        "; También: un kanji o letra (侍), la ruta de una imagen (~/Imágenes/mi.svg) o \"ninguno\".\n"
@@ -508,7 +540,7 @@ def activar():
     crear_sonido()
     if not ESTADO.exists():  # nunca pisar la foto original
         ESTADO.parent.mkdir(parents=True, exist_ok=True)
-        ESTADO.write_text(json.dumps(foto(), ensure_ascii=False, indent=2))
+        paquetes.escribir(ESTADO, json.dumps(foto(), ensure_ascii=False, indent=2))
     antes = json.loads(ESTADO.read_text())
     if 'require("bankai-rice")' not in hl.read_text():
         with hl.open("a") as f:
@@ -528,7 +560,7 @@ def activar():
         cset(ruta, valor)
     nuevos = bloqueo(antes["bloqueo_orden"])
     antes["bloqueo_japon"] = nuevos
-    ESTADO.write_text(json.dumps(antes, ensure_ascii=False, indent=2))
+    paquetes.escribir(ESTADO, json.dumps(antes, ensure_ascii=False, indent=2))
     if dolphin.base_iconos():     # carpetas teñidas (si hay un tema de iconos compatible)
         gs_set("icon-theme", ICONOS)
         run("kwriteconfig6", "--file", "kdeglobals", "--group", "Icons", "--key", "Theme", ICONOS)
@@ -587,6 +619,45 @@ def elegir_bankai(n):
         cset(f"bar.{barra()}.center", crear_bankai())
 
 
+def cambiar_paquete(ident):
+    """Comprueba y prepara el paquete antes de tocar nada; si luego falla, vuelve al anterior."""
+    try:
+        nuevo = paquetes.leer(ident, BASE)
+    except paquetes.PaqueteInvalido as e:
+        sys.exit(f"No se ha cambiado nada. {e}")
+    if nuevo["id"] == PAQUETE["id"]:
+        print(f"«{nuevo['id']}» ya es el paquete puesto.")
+        return
+    puesto = ESTADO.exists()
+    if puesto and subprocess.run(["noctalia", "msg", "status"], capture_output=True).returncode:
+        sys.exit("No se ha cambiado nada: Noctalia no responde.")
+    try:     # lo que más puede fallar (dibujar, sintetizar) se ensaya aparte
+        with tempfile.TemporaryDirectory() as tmp:
+            m, c = paquetes.piezas(nuevo), resolver({**BASE, **nuevo["colores"]})
+            if m:
+                m.crear(tmp, {"acento": c["acento"], "tinta": c["fondo"], "papel": c["texto"]})
+            if nuevo["fondo"] == "propio":
+                fondo.dibujar(nuevo["id"], c, Path(tmp) / "fondo.png", m.fondo)
+    except Exception as e:
+        sys.exit(f"No se ha cambiado nada. {ident} no se pudo preparar: {e}")
+
+    def en_limpio():     # otro proceso: relee el paquete puesto desde cero
+        return not puesto or subprocess.run([sys.executable, __file__, "aplicar"], env={**os.environ, "BANKAI_DENTRO": "1"}, timeout=90).returncode == 0
+    if not paquetes.cambiar(nuevo, texto_colores({**BASE, **nuevo["colores"]}), en_limpio):
+        avisar("No se pudo cambiar de Bankai: sigues con el anterior")
+        sys.exit("El escritorio no aceptó el cambio: se ha vuelto al paquete anterior.")
+    print(f"Paquete: {nuevo['nombre']} ({nuevo['id']})" + ("" if puesto else ". Se verá al activar el tema."))
+    if puesto:
+        subprocess.Popen([sys.executable, str(AQUI / "liberar.py"), "ver"], start_new_session=True)
+
+def ver_paquetes():
+    buenos, malos = paquetes.listar(BASE)
+    for p in buenos:
+        print("●" if p["id"] == PAQUETE["id"] else "○", f"{p['id']:<18} {p['nombre']}  {p['lectura']}")
+    for i, por in malos.items():
+        print("✗", por)
+
+
 def aplicar():
     """Vuelve a aplicar colores.txt si el tema está puesto."""
     if ESTADO.exists():
@@ -595,7 +666,7 @@ def aplicar():
         renombrar()
 
 
-if __name__ == "__main__":
+def main():
     inicializar()
     orden = sys.argv[1] if len(sys.argv) > 1 else "alternar"
     if orden == "inicializar":
@@ -607,6 +678,14 @@ if __name__ == "__main__":
         lineas = FONDO_TXT.read_text().rstrip("\n").splitlines()
         FONDO_TXT.write_text("\n".join([l for l in lineas if l.startswith(";")] + [sys.argv[2]]) + "\n")
         aplicar()
+        sys.exit(0)
+    if orden == "paquetes":
+        ver_paquetes()
+        sys.exit(0)
+    if orden == "paquete":
+        if len(sys.argv) < 3:
+            sys.exit("Uso: tema.py paquete NOMBRE   (tema.py paquetes los enumera)")
+        cambiar_paquete(sys.argv[2])
         sys.exit(0)
     if orden == "iconos":
         elegir_iconos(sys.argv[2:])
@@ -623,3 +702,14 @@ if __name__ == "__main__":
     except Exception as e:
         avisar(f"Falló al {orden}: {e}")
         raise
+
+
+if __name__ == "__main__":
+    if os.environ.get("BANKAI_DENTRO") or sys.argv[1:2] in (["paquetes"], ["inicializar"]):
+        main()        # lo llama otra orden que ya tiene el turno, o solo lee
+    else:
+        with paquetes.cerrojo():
+            if paquetes.recuperar():      # el último cambio se cortó a medias: empezar de nuevo con lo de antes
+                print("aviso: el último cambio de paquete quedó a medias; se ha deshecho", file=sys.stderr)
+                os.execv(sys.executable, [sys.executable, __file__, *sys.argv[1:]])
+            main()

@@ -9,9 +9,13 @@ import Quickshell.Wayland
 
 ShellRoot {
     id: root
-    readonly property bool clasica: efectos.estilo === "clasico"
-    readonly property real fin: clasica ? 4.30 : 2.60
-    readonly property real corteEn: clasica ? 3.67 : 1.32
+    // animación del paquete puesto; si no carga, se usa la de siempre: nunca una pantalla tapada
+    property string rota: ""
+    readonly property var propia: cfg.propia && cfg.propia.id !== rota ? cfg.propia : null
+    readonly property bool clasica: !propia && efectos.estilo === "clasico"
+    readonly property real fin: propia ? propia.fin : clasica ? 4.30 : 2.60
+    readonly property real corteEn: propia ? propia.corte : clasica ? 3.67 : 1.32
+    readonly property string pista: propia ? propia.id : clasica ? variante : "minimo"
     property int tarde: 0
     property int cuadrosCorte: 0
     property real tiempoCorte: 0
@@ -58,13 +62,13 @@ ShellRoot {
     property bool alEntrar: Quickshell.env("BANKAI_ENTRADA") === "1"
     property bool listo: true           // ¿está ya el escritorio cargado detrás?
     property real retenido: 0           // segundos que lleva aguantando
-    readonly property real pausa: clasica ? 2.15 : 1.08
+    readonly property real pausa: propia ? propia.pausa : clasica ? 2.15 : 1.08
     readonly property real esperaMinima: Number(Quickshell.env("BANKAI_ESPERA") || 0)   // solo para pruebas
     property real desde: 0
 
     function sonar(sufijo) {
         if (efectos.sonido !== "no")
-            Quickshell.execDetached(["pw-play", "--volume", "0.65", carpeta + "/../sonidos/" + (clasica ? variante : "minimo") + "-" + vel + sufijo + ".wav"])
+            Quickshell.execDetached(["pw-play", "--volume", "0.65", carpeta + "/../sonidos/" + pista + "-" + vel + sufijo + ".wav"])
     }
     Timer {
         running: root.alEntrar; interval: 20
@@ -112,7 +116,7 @@ ShellRoot {
         anotar("orden de liberar (" + (sonido || "manual") + "), estado " + estado + (estado === "armado" ? ", ya dibujada: " + dibujada : ""))
         if (estado === "jugando") return
         if (efectos.sonido !== "no")
-            Quickshell.execDetached(["pw-play", "--volume", "0.65", carpeta + "/../sonidos/" + (clasica ? variante : "minimo") + "-" + vel + ".wav"])
+            Quickshell.execDetached(["pw-play", "--volume", "0.65", carpeta + "/../sonidos/" + pista + "-" + vel + ".wav"])
         if (efectos.animacion === "no") { ocultar(); return }
         t = 0; cuadros = 0; peor = 0; cuadrosCorte = 0; tiempoCorte = 0; tarde = 0; estado = "jugando"
     }
@@ -186,7 +190,23 @@ ShellRoot {
             mask: Region {}
 
             Loader {
+                id: delPaquete
+                anchors.fill: parent
+                active: root.propia !== null
+                source: active ? "file://" + root.carpeta + "/../bankai/" + root.propia.id + "/Escena.qml" : ""
+                onStatusChanged: if (status === Loader.Error) { root.anotar("la animación de " + root.propia.id + " no carga: uso la de siempre"); const id = root.propia.id; Qt.callLater(() => root.rota = id) }
+                onLoaded: {
+                    const e = item, c = (k, d) => Qt.binding(() => root.cfg[k] ?? d)
+                    e.t = Qt.binding(() => root.t); e.espera = Qt.binding(() => root.retenido); e.entrada = Qt.binding(() => root.alEntrar)
+                    e.acento = c("acento", "#e6474c"); e.tinta = c("tinta", "#09090b"); e.papel = c("papel", "#f0ebe2"); e.base = c("base", "#0e0e11")
+                    e.fondo = Qt.binding(() => root.cfg.fondo ? "file://" + root.cfg.fondo : ""); e.estirar = c("estirar", false)
+                    e.relleno = c("relleno", "#000000"); e.velo = c("velo", 0.3)
+                    e.nombre = Qt.binding(() => root.bankai[0]); e.lectura = Qt.binding(() => root.bankai[1])
+                }
+            }
+            Loader {
                 id: escena
+                active: root.propia === null
                 anchors.fill: parent
                 sourceComponent: root.clasica ? completa : minima
 
@@ -208,7 +228,7 @@ ShellRoot {
                     }
                 }
                 Connections {   // ¿llegó a dibujarse estando debajo del bloqueo?
-                    target: escena.Window.window
+                    target: delPaquete.Window.window
                     function onFrameSwapped() {
                         if (root.estado !== "oculto" && !root.dibujada) { root.dibujada = true; root.anotar("primer fotograma en " + modelData.name) }
                     }

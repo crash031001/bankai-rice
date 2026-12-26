@@ -12,7 +12,7 @@ import tema as J
 PRESETS_DIR = J.CONF / "mis-combinaciones"
 BASE = J.FABRICA
 PRESETS = {
-    "Kanagawa ámbar": {},
+    "Colores del paquete": {},
     "Sakura": {"acento": "#e8919d", "secundario": "#f2cdd0", "fondo": "#201a1f", "panel": "#2d242b", "texto": "#f0e1e4", "texto_suave": "#d9bfc4", "borde": "#5e4a55"},
     "Bambú": {"acento": "#a7c080", "secundario": "#d3c6aa", "fondo": "#1c211c", "panel": "#272e27", "texto": "#e2dfc8", "texto_suave": "#c5c1a4", "borde": "#4a5447"},
     "Índigo (aizome)": {"acento": "#8aa9e0", "secundario": "#c9d1e3", "fondo": "#141a2b", "panel": "#1e2640", "texto": "#e3e6ef", "texto_suave": "#b4bcd3", "borde": "#3d4a70"},
@@ -116,6 +116,9 @@ class Ventana(Gtk.ApplicationWindow):
             texto.set_text(self.col[clave])
 
     def cambiado(self):
+        if J.paquetes.activo()["id"] != J.PAQUETE["id"]:      # no mezclar los colores de dos Bankai
+            self.decir("Has cambiado de Bankai: cierra y abre esta ventana para editar sus colores.")
+            return
         J.escribir_colores(self.col)
         if self.pendiente:
             GLib.source_remove(self.pendiente)
