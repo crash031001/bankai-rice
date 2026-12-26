@@ -14,6 +14,8 @@ Este proyecto sigue [versionado semántico](https://semver.org/lang/es/).
 ### Changed · Cambiado
 - New figures: a ronin in the main theme and Ichigo in Tensa Zangetsu. Cloth now waves in the wind.
   Figuras nuevas: un ronin en el tema principal e Ichigo en Tensa Zangetsu. La ropa ondea con el viento.
+- New terminal art for Tensa Zangetsu: Ichigo in profile against the moon, and a cleaner info block.
+  Lámina nueva de la terminal en Tensa Zangetsu: Ichigo de perfil ante la luna, y los datos más limpios.
 - New scenery: a hill of susuki grass, and the ronin on the summit of the `luna` lock background.
   Escenario nuevo: una loma de hierba susuki, y el ronin en la cumbre del fondo de bloqueo `luna`.
 

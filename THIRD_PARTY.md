@@ -3,12 +3,13 @@
 The code, the wallpapers, the petals and every sound (synthesized from scratch) are part of this
 project and covered by the MIT license.
 
-The two character silhouettes are **not** MIT. They are vector tracings of images made by others:
+The character silhouettes are **not** MIT. They are vector tracings of images made by others:
 
 | Silhouette | Files | Traced from |
 |---|---|---|
 | Ronin | `src/siluetas/ronin.json` | One figure of "Samurai Silhouette Clipart Bundle, 20 Japanese Warrior PNG Designs" (author and terms to be confirmed) |
 | Ichigo Kurosaki in Bankai | `src/bankai/tensa-zangetsu/ichigo.json` | "Ichigo Kurosaki from Bleach silhouette with sword", Rare Gallery wallpaper (author to be confirmed). Character © Tite Kubo / Shueisha |
+| Ichigo Kurosaki, profile | `src/bankai/tensa-zangetsu/ichigo-perfil.json` | "best pix for sticker" (author to be confirmed). Character © Tite Kubo / Shueisha |
 
 They, and the previews that show them, belong to their authors. If one is yours and you want credit or
 removal, open an issue.

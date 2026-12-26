@@ -20,32 +20,38 @@ def ilustrar(c, propia=None):
 
 
 def modulos_sobrios(p):
-    """Para paquetes con ilustración propia: sin placas ni flechas, la jerarquía la dan el aire y el color."""
+    """Para paquetes con ilustración propia: los datos cuelgan de una cadena que un tajo corta al final.
+    El acento, solo donde importa: el tajo y las hojas que miden memoria, disco y batería."""
+    rojo = p["terminal"]["color"]
+    def suelto(texto):
+        return {"type": "custom", "format": texto}
+    hilo = suelto("{#90}│{#0}")
     def capitulo(nombre):
-        return {"type": "custom", "format": f"{{#{p['terminal']['color']}}}╱{{#0}} {{#1}}{nombre}{{#0}}"}
+        return suelto(f"{{#90}}◯{{#0}}  {{#1}}{nombre}{{#0}}")
     def dato(tipo, nombre, **mas):
-        return {"type": tipo, "key": f"  {nombre}", **mas}
-    pct = {"percent": {"type": ["num"]}}
+        return {"type": tipo, "key": f"│  {nombre}", **mas}
+    pct = {"percent": {"type": ["bar", "num"]}}
     return [
-        "break", "break",
-        {"type": "title", "format": f"{{#1}}{p['nombre']}{{#0}}{{#90}}   {{user-name}} en {{host-name}}"},
-        {"type": "custom", "format": "{#90}" + p["terminal"]["lema"] + "{#0}"},
-        "break", "break",
+        *["break"] * 5,                          # centrado junto a la lámina, que ya dice el nombre
+        {"type": "title", "format": f"  {{#1;{rojo}}}╱{{#0}}  {{#1}}{{user-name}}{{#0}} {{#90}}en {{host-name}}{{#0}}"},
+        suelto(f" {{#1;{rojo}}}╱{{#0}}   {{#90}}{p['terminal']['lema']}{{#0}}"),
+        "break",
         capitulo("sistema"),
         dato("os", "distro", format="{pretty-name}"), dato("kernel", "kernel", format="{release}"),
-        dato("packages", "paquetes"), dato("uptime", "encendido"),
-        "break",
+        dato("packages", "paquetes"), dato("uptime", "encendido", format="{?days}{days} d {?}{hours} h {minutes} min"),
+        hilo,
         capitulo("entorno"),
         dato("wm", "ventanas", format="{pretty-name} {version}"), dato("terminal", "terminal", format="{pretty-name}"),
         dato("shell", "shell", format="{pretty-name} {version}"),
-        "break",
+        hilo,
         capitulo("poder"),
         dato("cpu", "cpu", format="{name}"), dato("gpu", "gpu", format="{name}", hideType="integrated"),
-        dato("memory", "memoria", format="{used} de {total}  {percentage}", **pct),
-        dato("disk", "disco", folders="/", format="{size-used} de {size-total}  {size-percentage}", **pct),
-        dato("battery", "batería", format="{capacity}", **pct),
-        "break", "break",
-        {"type": "colors", "symbol": "square", "paddingLeft": 2},
+        dato("memory", "memoria", format="{percentage-bar}  {percentage}  {#90}{used} de {total}{#0}", **pct),
+        dato("disk", "disco", folders="/", format="{size-percentage-bar}  {size-percentage}  {#90}{size-used} de {size-total}{#0}", **pct),
+        dato("battery", "batería", format="{capacity-bar}  {capacity}", **pct),
+        hilo,
+        suelto(f"{{#1;{rojo}}}╱{{#0}}"),
+        {"type": "colors", "symbol": "circle", "paddingLeft": 3},
     ]
 
 
@@ -86,10 +92,13 @@ def modulos(p):
 
 
 def configs(p):
+    sobrio = p["terminal"].get("sobrio")
+    # sobrio: una hoja fina (lo lleno, en el acento; lo vacío, el hilo gris)
+    barra = {"char": {"elapsed": "━", "total": "─"} if sobrio else {"elapsed": "▰", "total": "▱"}, "border": {"left": "", "right": ""},
+             "color": {"elapsed": p["terminal"]["color"] if sobrio else "yellow", "total": "90"}, "width": 16 if sobrio else 10}
     comun = {
-        "display": {"separator": "  ", "key": {"width": 17}, "color": {"keys": p["terminal"]["color"] if not p["terminal"].get("sobrio") else "90", "output": "default"},
-                    "bar": {"char": {"elapsed": "▰", "total": "▱"}, "border": {"left": "", "right": ""},
-                            "color": {"elapsed": "yellow", "total": "90"}, "width": 10}},
+        "display": {"separator": "  ", "key": {"width": 17}, "color": {"keys": "90" if sobrio else p["terminal"]["color"], "output": "default"},
+                    "bar": barra, **({"percent": {"color": {k: "default" for k in ("green", "yellow", "red")}}} if sobrio else {})},
         "modules": modulos(p),
     }
     imagen = {"logo": {"type": "kitty-direct", "source": str(IMAGEN), "width": 44, "height": 35,

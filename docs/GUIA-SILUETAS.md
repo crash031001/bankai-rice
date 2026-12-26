@@ -57,6 +57,10 @@ polígonos que la forman, en píxeles del recorte. Consejos aprendidos:
 |---|---|---|
 | Ronin (principal) | `src/siluetas/ronin.json` | `src/figura.py` |
 | Ichigo en Bankai | `src/bankai/tensa-zangetsu/ichigo.json` | `_figura()` en su `piezas.py` |
+| Ichigo de perfil | `src/bankai/tensa-zangetsu/ichigo-perfil.json` | `ilustrar()` en su `piezas.py` |
+
+Una lámina para la terminal lleva **fondo opaco** (en una terminal translúcida el negro sin fondo se pierde),
+otra silueta que la de la animación, y la luna detrás de **toda** la figura: lo que cae fuera no se lee.
 
 ## Animar
 

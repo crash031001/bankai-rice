@@ -325,54 +325,83 @@ def _figura(tinta, acento, capas=CAPAS, aro=False, marco="-60 -40 820 520", siti
             f'</linearGradient></defs><g transform="{sitio}">{"".join(s[k] for k in capas)}</g></svg>')
 
 
+DESVIO = 'transform="translate(5 6)"'
+FILO = 'stroke="url(#b)" stroke-width="3"'
+
+
 def ilustrar(c, destino):
-    """Sin marco ni fondo: la luna, la figura y el vacío de la propia terminal."""
-    import subprocess
+    """Lámina para la terminal: Ichigo de perfil ante la luna de su aura, con la hoja y la mano recortadas en luz.
+    Opaca a propósito: en una terminal translúcida, el negro sin fondo se pierde. Un solo tajo le corta la esquina."""
+    import io, subprocess
     from PIL import ImageFont
     S, W, H = 2, 600, 1020
-    noche, papel, rojo = c["term_fondo"], c["texto"], c["acento"]
-    y, x = np.mgrid[0:H * S, 0:W * S] / float(S)
-    cx, cy, r = 300., 400., 236.
+    noche = "#" + "".join(f"{int(int(c['term_fondo'][i:i + 2], 16) * .55):02x}" for i in (1, 3, 5))
+    papel, rojo = c["texto"], c["acento"]
+    y, x = np.mgrid[0:H * S, 0:W * S].astype("float32") / S
+    cx, cy, r = 296., 706., 252.
     def grano(ancho, alto, semilla, caida):
-        a = np.asarray(Image.fromarray(_nube(512, semilla, caida)).resize((ancho, alto), Image.BICUBIC), float) / 255
+        a = np.asarray(Image.fromarray(_nube(512, semilla, caida)).resize((ancho, alto), Image.BICUBIC), "float32") / 255
         return np.tile(a, (H * S // alto + 1, W * S // ancho + 1))[:H * S, :W * S]
-    lengua, fibra = grano(500, 1500, 17, 2.2), grano(260, 900, 5, 1.8)
+    fibra, nube = grano(260, 900, 5, 1.8), grano(1400, 1100, 17, 2.4)
     d = np.hypot(x - cx, y - cy)
     luna = np.clip((r - d) * S * .5 + .5, 0, 1)
-    # llamas negras que se comen la luna desde abajo, con el borde encendido
-    altura = 612 - 105 * lengua - 34 * fibra + .0011 * (x - cx) ** 2
-    comido = np.clip((y - altura) / 2.2, 0, 1)
-    filo = np.exp(-((y - altura) / 3.2) ** 2) * luna
-    tono = _rgb(papel) * (1 - .10 * np.clip((d / r) ** 3, 0, 1) - .025 * fibra)[..., None]
-    col = tono * (1 - filo[..., None]) + _rgb(rojo) * filo[..., None]
-    alfa = np.maximum(luna * (1 - comido), filo)
-    im = Image.fromarray(np.dstack([np.clip(col, 0, 255), alfa * 255]).astype("uint8"), "RGBA")
-    # la figura
-    tmp = Path(destino).with_suffix(".figura.png")
-    donde = {"marco": "0 0 600 1020", "sitio": "translate(8 263) scale(.86)"}
-    try:
-        for dibujo in (_figura(noche, rojo, ("cola",), aro=True, **donde), _figura(noche, rojo, **donde)):
-            subprocess.run(["rsvg-convert", "-w", str(W * S), "-o", str(tmp)], input=dibujo.encode(), check=True)
-            with Image.open(tmp) as f:
-                im.alpha_composite(f.convert("RGBA"))
-    finally:
-        tmp.unlink(missing_ok=True)
-    # la cadena de la que cuelga la luna y el eslabón que se soltó
+    halo = np.exp(-np.clip(d - r, 0, None) / 62) * (1 - luna)
+    luz = np.clip(.40 * halo * (.55 + .9 * nube) + .95 * _aura((W + 800) * S, (H + 120) * S, (cx + 400) * S, cy * S, r * S)[:H * S, 400 * S:(400 + W) * S] * (1 - luna), 0, 1)
+    col = _rgb(noche) * (1 - luz[..., None]) + _rgb(rojo) * luz[..., None]
+    cara = _rgb(papel) * (1 - .13 * np.clip((d / r) ** 3, 0, 1) - .05 * fibra - .05 * nube)[..., None]
+    col = col * (1 - luna[..., None]) + cara * luna[..., None]
+    # humo del color de la noche: sube desde abajo y se come el pie de la luna
+    humo = np.clip((y - 985 + 90 * nube + 24 * fibra) / 80, 0, 1)[..., None]
+    col = col * (1 - .93 * humo) + _rgb(noche) * .93 * humo
+    col += np.random.default_rng(3).uniform(-1.6, 1.6, (H * S, W * S, 1))                  # sin bandas en los oscuros
+    im = Image.fromarray(np.clip(col, 0, 255).astype("uint8"), "RGB").convert("RGBA")
+
+    # la figura; detrás, la luz que asoma por la mano y la hoja, y el forro rojo entre los jirones
+    figura_ = json.loads((Path(__file__).resolve().parent / "ichigo-perfil.json").read_text())["capas"]["figura"]
+    p = lambda color, extra="": f'<path fill-rule="evenodd" d="{figura_}" fill="{color}" {extra}/>'
+    dibujo = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}"><defs>'
+              f'<clipPath id="j"><path d="M400 285H640V432H400Z"/></clipPath>'
+              f'<linearGradient id="b" gradientUnits="userSpaceOnUse" x1="50" y1="0" x2="300" y2="0"><stop offset="0" stop-color="{rojo}"/>'
+              f'<stop offset="1" stop-color="{rojo}" stop-opacity="0"/></linearGradient></defs>'
+              f'<g transform="translate(-22 572) scale(.985)">'
+              f'<g clip-path="url(#j)">{p(rojo, DESVIO)}</g>'
+              f'<path d="M108 384H156V408L420 405L560 397L604 388L600 396L560 404L420 412L156 418V438H108Z" fill="{papel}"/>'
+              f'{p("none", FILO)}{p(noche)}</g></svg>')
+    png = subprocess.run(["rsvg-convert", "-w", str(W * S)], input=dibujo.encode(), capture_output=True, check=True).stdout
+    with Image.open(io.BytesIO(png)) as f:
+        im.alpha_composite(f.convert("RGBA"))
+
+    # la cadena de la que cuelga la luna
     with tempfile.TemporaryDirectory() as t:
         esl = []
         for n in (0, 1):
             eslabon(Path(t) / f"{n}.png", n, noche, papel, rojo)
             esl.append(Image.open(Path(t) / f"{n}.png").convert("RGBA").resize((50 * S, 25 * S), Image.LANCZOS))
-    def poner(n, px, py, giro):
-        e = esl[n % 2].rotate(giro, Image.BICUBIC, expand=True)
-        im.alpha_composite(e, (int(px * S - e.width / 2), max(0, int(py * S - e.height / 2))))
-    for i in range(5):
-        poner(i, 300, 22 + 33 * i, 90)
-    for n, px, py, giro in ((0, 292, 690, 78), (0, 322, 762, 24)):
-        poner(n, px, py, giro)
-    # el nombre, pequeño y con aire
-    letra = ImageFont.truetype(str(Path(__file__).resolve().parents[2] / "fuentes/YujiSyuku-Regular.ttf"), 50 * S)
+    for i in range(15):
+        e = esl[i % 2].rotate(90, Image.BICUBIC, expand=True)
+        im.alpha_composite(e, (int(cx * S - e.width / 2), max(0, int((-24 + 33 * i) * S - e.height / 2))))
+
+    # el nombre, en vertical, y su lectura
+    fuentes = Path(__file__).resolve().parents[2] / "fuentes"
+    letra = ImageFont.truetype(str(fuentes / "YujiSyuku-Regular.ttf"), 96 * S)
     g = ImageDraw.Draw(im)
     for i, k in enumerate("天鎖斬月"):
-        g.text(((300 + (i - 1.5) * 82) * S, 880 * S), k, font=letra, fill=papel, anchor="mm")
-    im.resize((W, H), Image.LANCZOS).save(destino)
+        g.text((508 * S, (92 + i * 100) * S), k, font=letra, fill=papel, anchor="mm")
+    chica = ImageFont.truetype(str(fuentes / "YujiSyuku-Regular.ttf"), 15 * S)
+    tira = Image.new("RGBA", (700 * S, 24 * S), (0, 0, 0, 0)); gt = ImageDraw.Draw(tira); px = 0
+    for k in "TENSA ZANGETSU":
+        gt.text((px, 12 * S), k, font=chica, fill=rojo, anchor="lm"); px += gt.textlength(k, font=chica) + 6.5 * S
+    tira = tira.crop((0, 0, int(px), 24 * S)).rotate(-90, expand=True)
+    im.alpha_composite(tira, (430 * S, 60 * S))
+
+    # un solo tajo: la esquina, cortada y apenas desplazada; por la rendija se ve la terminal
+    def zona(puntos):
+        z = Image.new("L", im.size, 0); ImageDraw.Draw(z).polygon([(a * S, b * S) for a, b in puntos], fill=255); return z
+    salida = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    salida.paste(im, (0, 0), zona([(0, 262), (178, 8), (592, 8), (592, 1020), (0, 1020)]))
+    esquina = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    esquina.paste(im, (0, 0), zona([(0, 254), (172, 8), (0, 8)]))
+    salida.alpha_composite(esquina)
+    g = ImageDraw.Draw(salida)
+    g.polygon([(a * S, b * S) for a, b in ((-2, 262), (178, 5), (181, 8), (1, 266))], fill=rojo)
+    salida.resize((W, H), Image.LANCZOS).save(destino)
