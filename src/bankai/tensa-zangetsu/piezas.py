@@ -228,7 +228,7 @@ def fondo(c, l, borde):
     hondo = np.clip(y - agua, 0, None)
     vetas = grano(2560, 130, 17, 1.6)
     plano = np.hypot((x - cx) / 3.9, y - toca)
-    pend = np.hypot((x - cx) / 3.9 ** 2, y - toca) / (plano + 1e-3)               # para que la línea mida igual por todos lados
+    pend = np.hypot((x - cx) / 3.9 ** 2, y - toca) / (plano + 1e-3) + 1e-6        # para que la línea mida igual por todos lados
     cresta, vaiven = np.zeros((H, W), "float32"), np.zeros((H, W), "float32")
     for i, rad in enumerate((40, 66, 98, 137, 184, 240, 306)):
         e = (plano - rad) / pend
